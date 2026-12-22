@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fencing Record Backup & IndexedDB Schema",
+  "type": "object",
+  "required": [
+    "app",
+    "version",
+    "entries"
+  ],
+  "properties": {
+    "app": {
+      "const": "Fencing Record"
+    },
+    "version": {
+      "const": 1
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/media"
+      }
+    },
+    "histories": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "matchups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "autoResizeEnabled": {
+      "type": "boolean",
+      "description": "localStorage: fencing_record_auto_resize"
+    }
+  },
+  "$defs": {
+    "score": {
+      "type": "object",
+      "required": [
+        "id",
+        "playerA",
+        "playerB",
+        "scoreA",
+        "scoreB"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "playerA": {
+          "type": "string"
+        },
+        "playerB": {
+          "type": "string"
+        },
+        "scoreA": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "scoreB": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        }
+      }
+    },
+    "subItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "heading",
+        "fontSize",
+        "scores",
+        "comment",
+        "mediaIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "fontSize": {
+          "enum": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/score"
+          }
+        },
+        "comment": {
+          "type": "string"
+        },
+        "mediaIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "date",
+        "weapon",
+        "items"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weapon": {
+          "enum": [
+            "エペ",
+            "フルーレ",
+            "サーブル"
+          ]
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/subItem"
+          }
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video"
+          ]
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "thumbnail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "duration": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "dataUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "indexedDB": {
+    "name": "FencingRecordDB",
+    "version": 1,
+    "stores": [
+      {
+        "name": "entries",
+        "keyPath": "id"
+      },
+      {
+        "name": "media",
+        "keyPath": "id"
+      },
+      {
+        "name": "settings",
+        "keyPath": "key",
+        "knownKeys": [
+          "history_players"
+        ]
+      }
+    ]
+  }
+}

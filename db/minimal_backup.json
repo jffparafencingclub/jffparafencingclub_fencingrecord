@@ -1,0 +1,36 @@
+{
+  "app": "Fencing Record",
+  "version": 1,
+  "exportedAt": "2026-12-22T06:08:03.164Z",
+  "entries": [
+    {
+      "id": "entry_minimal_01",
+      "title": "初回練習記録",
+      "date": "2026-12-22",
+      "weapon": "エペ",
+      "createdAt": 1797919683164,
+      "updatedAt": 1797919683164,
+      "items": [
+        {
+          "id": "sub_minimal_01",
+          "heading": "メモ",
+          "fontSize": "md",
+          "scores": [],
+          "comment": "この項目は再編集して自由に書き換えられます。",
+          "mediaIds": []
+        }
+      ]
+    }
+  ],
+  "media": [],
+  "histories": {
+    "events": [
+      "初回練習記録"
+    ],
+    "players": [
+      "自分"
+    ],
+    "matchups": []
+  },
+  "autoResizeEnabled": true
+}

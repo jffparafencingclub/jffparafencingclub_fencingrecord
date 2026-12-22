@@ -1,0 +1,28 @@
+{
+  "appName": "Fencing Record",
+  "version": 1,
+  "dbName": "FencingRecordDB",
+  "dbVersion": 1,
+  "seedUrl": "./db/seed_backup.json",
+  "weapons": [
+    "エペ",
+    "フルーレ",
+    "サーブル"
+  ],
+  "fontSizes": [
+    "sm",
+    "md",
+    "lg",
+    "xl"
+  ],
+  "scoreRange": {
+    "min": 0,
+    "max": 50
+  },
+  "storageKeys": {
+    "events": "fencing_record_history_events",
+    "players": "fencing_record_history_players",
+    "matchups": "fencing_record_history_matchups",
+    "autoResize": "fencing_record_auto_resize"
+  }
+}

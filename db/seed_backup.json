@@ -1,0 +1,114 @@
+{
+  "app": "Fencing Record",
+  "version": 1,
+  "exportedAt": "2026-12-22T06:08:03.164Z",
+  "entries": [
+    {
+      "id": "entry_seed_epee_01",
+      "title": "週末エペ練習試合",
+      "date": "2026-12-22",
+      "weapon": "エペ",
+      "createdAt": 1797746883164,
+      "updatedAt": 1797746883164,
+      "items": [
+        {
+          "id": "sub_seed_epee_01",
+          "heading": "第1プール",
+          "fontSize": "md",
+          "scores": [
+            {
+              "id": "sc_seed_01",
+              "playerA": "自分",
+              "playerB": "佐藤",
+              "scoreA": 5,
+              "scoreB": 3
+            },
+            {
+              "id": "sc_seed_02",
+              "playerA": "自分",
+              "playerB": "鈴木",
+              "scoreA": 4,
+              "scoreB": 5
+            }
+          ],
+          "comment": "フレッシュのタイミングが良くなってきた。次は距離を詰めすぎない意識を持つ。",
+          "mediaIds": []
+        }
+      ]
+    },
+    {
+      "id": "entry_seed_foil_02",
+      "title": "フルーレ基礎・実戦練習",
+      "date": "2026-12-22",
+      "weapon": "フルーレ",
+      "createdAt": 1797833283164,
+      "updatedAt": 1797833283164,
+      "items": [
+        {
+          "id": "sub_seed_foil_01",
+          "heading": "ファイティング練習",
+          "fontSize": "md",
+          "scores": [
+            {
+              "id": "sc_seed_03",
+              "playerA": "自分",
+              "playerB": "高橋",
+              "scoreA": 10,
+              "scoreB": 7
+            }
+          ],
+          "comment": "マルシェからの優先権争いが安定。相手の引き込みに対するセカンドインテンションを強化したい。",
+          "mediaIds": []
+        }
+      ]
+    },
+    {
+      "id": "entry_seed_sabre_03",
+      "title": "サーブル強化試合（初期サンプル）",
+      "date": "2026-12-22",
+      "weapon": "サーブル",
+      "createdAt": 1797919683164,
+      "updatedAt": 1797919683164,
+      "items": [
+        {
+          "id": "sub_seed_sabre_01",
+          "heading": "15本勝負",
+          "fontSize": "md",
+          "scores": [
+            {
+              "id": "sc_seed_04",
+              "playerA": "自分",
+              "playerB": "田中",
+              "scoreA": 15,
+              "scoreB": 12
+            }
+          ],
+          "comment": "スタートの1本目で主導権を取れたのが大きかった。後半のディフェンス時の足幅を意識する。",
+          "mediaIds": []
+        }
+      ]
+    }
+  ],
+  "media": [],
+  "histories": {
+    "events": [
+      "週末エペ練習試合",
+      "フルーレ基礎・実戦練習",
+      "サーブル強化試合（初期サンプル）"
+    ],
+    "players": [
+      "自分",
+      "佐藤",
+      "鈴木",
+      "高橋",
+      "田中"
+    ],
+    "matchups": [
+      "自分 vs 佐藤",
+      "自分 vs 鈴木",
+      "自分 vs 高橋",
+      "自分 vs 田中"
+    ]
+  },
+  "autoResizeEnabled": true
+}
