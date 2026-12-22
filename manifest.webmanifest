@@ -1,0 +1,20 @@
+{
+  "name": "Fencing Record",
+  "short_name": "FencingRecord",
+  "description": "フェンシングの練習・大会記録を管理するオフライン対応Webアプリ",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

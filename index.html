@@ -1,0 +1,3446 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fencing Record</title>
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="フェンシングの練習・大会記録を管理するWebアプリ（Fencing Record）" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fencing Record" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    /* =====================================================================
+       Fencing Record - Design Tokens & Reset
+       ===================================================================== */
+    :root {
+      --bg-base: #0b1120;
+      --bg-surface: rgba(15, 23, 42, 0.86);
+      --bg-surface-solid: #111827;
+      --bg-card: rgba(23, 33, 56, 0.90);
+      --bg-card-hover: rgba(30, 41, 69, 0.96);
+      --bg-input: rgba(15, 23, 42, 0.88);
+      --border-subtle: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(148, 163, 184, 0.42);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-dim: #94a3b8;
+
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+
+      --epee: #f59e0b;
+      --epee-bg: rgba(245, 158, 11, 0.18);
+      --foil: #38bdf8;
+      --foil-bg: rgba(56, 189, 248, 0.18);
+      --sabre: #fb7185;
+      --sabre-bg: rgba(251, 113, 133, 0.18);
+
+      --win: #22c55e;
+      --win-bg: rgba(34, 197, 94, 0.18);
+      --lose: #ef4444;
+      --lose-bg: rgba(239, 68, 68, 0.18);
+      --draw: #eab308;
+      --draw-bg: rgba(234, 179, 8, 0.18);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.32);
+      --shadow-popup: 0 18px 48px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(56, 189, 248, 0.28);
+
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, -apple-system, sans-serif;
+
+      /* Dynamic Scale Tokens */
+      --auto-size-scale: 1;
+      --user-font-scale: 1;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Default Ambient Background Layer */
+    #bg-dim-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.10), transparent 42%),
+        rgba(8, 13, 26, 0.55);
+      pointer-events: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.85);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease, opacity 0.16s ease;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: var(--border-strong);
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: rgba(125, 211, 252, 0.45);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+      border-color: rgba(186, 230, 253, 0.7);
+    }
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+    .btn-danger:hover {
+      background: rgba(220, 38, 38, 0.35);
+      border-color: rgba(248, 113, 113, 0.75);
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+    }
+    .btn-ghost:hover {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: var(--border-subtle);
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      min-height: 32px;
+      font-size: 0.82rem;
+    }
+    .btn-xs {
+      padding: 3px 8px;
+      min-height: 28px;
+      font-size: 0.76rem;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="search"],
+    select,
+    textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-height: 38px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       Header & Main Layout
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(245, 158, 11, 0.22));
+      border: 1px solid rgba(125, 211, 252, 0.38);
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #f8fafc, #bae6fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      width: 100%;
+    }
+
+    /* Filter Bar */
+    .filter-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+    .weapon-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .pill-btn {
+      border-radius: 999px;
+      padding: 5px 14px;
+      min-height: 34px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      background: rgba(30, 41, 59, 0.7);
+      border-color: var(--border-subtle);
+    }
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    .pill-btn[data-weapon="エペ"].active {
+      background: var(--epee-bg);
+      border-color: var(--epee);
+      color: #fef3c7;
+    }
+    .pill-btn[data-weapon="フルーレ"].active {
+      background: var(--foil-bg);
+      border-color: var(--foil);
+      color: #e0f2fe;
+    }
+    .pill-btn[data-weapon="サーブル"].active {
+      background: var(--sabre-bg);
+      border-color: var(--sabre);
+      color: #ffe4e6;
+    }
+
+    .filter-controls {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.4fr) minmax(170px, 1fr) minmax(135px, 0.8fr) auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .input-with-clear {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .input-with-clear input {
+      padding-right: 34px;
+    }
+    .clear-inline-btn {
+      position: absolute;
+      right: 4px;
+      min-height: 28px;
+      width: 28px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.95rem;
+    }
+    .clear-inline-btn:hover {
+      background: rgba(148, 163, 184, 0.2);
+      color: var(--text-main);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .auto-scale-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+    }
+
+    /* =====================================================================
+       Auto Resize Scaling Rules (data-item-count & item-font-*)
+       ===================================================================== */
+    [data-auto-resize="true"][data-item-count="1"] { --auto-size-scale: 1; }
+    [data-auto-resize="true"][data-item-count="2"] { --auto-size-scale: 0.94; }
+    [data-auto-resize="true"][data-item-count="3"] { --auto-size-scale: 0.89; }
+    [data-auto-resize="true"][data-item-count="4plus"] { --auto-size-scale: 0.85; }
+    [data-auto-resize="false"] { --auto-size-scale: 1; }
+
+    .item-font-sm { --user-font-scale: 0.85; }
+    .item-font-md { --user-font-scale: 1; }
+    .item-font-lg { --user-font-scale: 1.18; }
+    .item-font-xl { --user-font-scale: 1.38; }
+
+    /* =====================================================================
+       Entries Grid & Cards
+       ===================================================================== */
+    .entries-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+      gap: calc(16px * var(--auto-size-scale, 1));
+      transition: gap 0.25s ease;
+    }
+    .entries-grid[data-auto-resize="true"][data-item-count="1"] {
+      grid-template-columns: minmax(min(100%, 360px), 760px);
+    }
+
+    .entry-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(12px, calc(18px * var(--auto-size-scale, 1)), 18px);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, calc(12px * var(--auto-size-scale, 1)), 12px);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, padding 0.25s ease, gap 0.25s ease;
+      min-width: 0;
+    }
+    .entry-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(56, 189, 248, 0.48);
+      transform: translateY(-2px);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .weapon-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .weapon-エペ { background: var(--epee-bg); color: #fcd34d; border-color: rgba(245, 158, 11, 0.42); }
+    .weapon-フルーレ { background: var(--foil-bg); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.42); }
+    .weapon-サーブル { background: var(--sabre-bg); color: #fda4af; border-color: rgba(251, 113, 133, 0.42); }
+
+    .date-text {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+    .entry-title {
+      margin: 0;
+      font-size: clamp(1rem, calc(1.2rem * var(--auto-size-scale, 1)), 1.24rem);
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+      transition: font-size 0.25s ease;
+    }
+
+    /* Sub-items list inside Card & View popup */
+    .subitems-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, calc(10px * var(--auto-size-scale, 1)), 12px);
+      transition: gap 0.25s ease;
+    }
+    .subitem-preview {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: var(--radius-md);
+      padding: clamp(8px, calc(12px * var(--auto-size-scale, 1) * var(--user-font-scale, 1)), 16px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: clamp(0.78rem, calc(0.94rem * var(--auto-size-scale, 1) * var(--user-font-scale, 1)), 1.38rem);
+      transition: font-size 0.25s ease, padding 0.25s ease;
+      min-width: 0;
+    }
+    .subitem-heading-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .subitem-heading {
+      font-weight: 700;
+      color: #e2e8f0;
+      font-size: 1em;
+      word-break: break-word;
+    }
+    .font-tag {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 1px 6px;
+      flex-shrink: 0;
+    }
+
+    .score-chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .score-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.65);
+      font-size: 0.92em;
+      flex-wrap: wrap;
+    }
+    .score-players {
+      color: var(--text-muted);
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .score-values {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .result-badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+    }
+    .result-WIN { background: var(--win-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .result-LOSE { background: var(--lose-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .result-DRAW { background: var(--draw-bg); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.4); }
+
+    .comment-preview {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.92em;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .comment-clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Thumbnails */
+    .media-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .media-thumb-btn {
+      position: relative;
+      width: clamp(56px, calc(74px * var(--auto-size-scale, 1)), 84px);
+      height: clamp(56px, calc(74px * var(--auto-size-scale, 1)), 84px);
+      padding: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: #020617;
+      transition: width 0.25s ease, height 0.25s ease, border-color 0.15s ease;
+    }
+    .media-thumb-btn:hover {
+      border-color: var(--accent);
+    }
+    .media-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .video-play-indicator {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.36);
+      color: #fff;
+      font-size: 1.25rem;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+    .media-item-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+    }
+    .media-mini-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .media-mini-actions button {
+      min-height: 24px;
+      padding: 1px 6px;
+      font-size: 0.68rem;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      flex-wrap: wrap;
+    }
+    .card-meta {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-muted);
+    }
+    .empty-state p {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       Popups / Overlays (Anchored Directly Above & Slightly Left)
+       ===================================================================== */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: rgba(2, 6, 23, 0.56);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      z-index: 100;
+    }
+    .popup-overlay.open {
+      display: block;
+    }
+    .popup-overlay.is-above-left {
+      display: block;
+    }
+    .popup-dialog {
+      position: fixed;
+      margin: 0;
+      right: auto;
+      bottom: auto;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-popup);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 24px);
+      overflow: hidden;
+      animation: popupFadeIn 0.14s ease-out;
+    }
+    @keyframes popupFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .popup-dialog[data-positioned="above-left"] {
+      box-shadow: var(--shadow-popup);
+    }
+
+    .popup-sm { width: min(calc(100vw - 16px), 420px); }
+    .popup-md { width: min(calc(100vw - 16px), 640px); }
+    .popup-lg { width: min(calc(100vw - 16px), 780px); }
+    .popup-lightbox { width: min(calc(100vw - 16px), 860px); }
+
+    .popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(11, 17, 32, 0.85);
+      flex-shrink: 0;
+    }
+    .popup-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .popup-body {
+      padding: 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .popup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(11, 17, 32, 0.85);
+      flex-shrink: 0;
+    }
+    .footer-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Form Controls Inside Edit Popup */
+    .form-grid-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+    .form-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .date-dual {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .quick-chip {
+      min-height: 26px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text-muted);
+    }
+    .quick-chip:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    /* Player Name History Input & Quick Bar */
+    .player-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .player-input-wrap input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .player-hist-btn {
+      flex: 0 0 auto;
+      min-height: 36px;
+      width: 30px;
+      padding: 0;
+      font-size: 0.86rem;
+      background: rgba(30, 41, 59, 0.78);
+      border-color: var(--border-subtle);
+      color: var(--text-muted);
+    }
+    .player-hist-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    .player-target-active {
+      border-color: rgba(56, 189, 248, 0.75) !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+    .player-quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .player-quick-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-right: 2px;
+    }
+
+    /* Sub-item Edit Card */
+    .subitem-edit-card {
+      background: rgba(23, 33, 56, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: clamp(10px, calc(14px * var(--auto-size-scale, 1) * var(--user-font-scale, 1)), 18px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: clamp(0.8rem, calc(0.95rem * var(--auto-size-scale, 1) * var(--user-font-scale, 1)), 1.32rem);
+      transition: padding 0.25s ease, font-size 0.25s ease;
+    }
+    .subitem-edit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .subitem-index-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #bae6fd;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+    .font-size-group {
+      display: inline-flex;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+    .font-size-group button {
+      border: none;
+      border-right: 1px solid var(--border-subtle);
+      border-radius: 0;
+      min-height: 28px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      background: rgba(15, 23, 42, 0.75);
+    }
+    .font-size-group button:last-child {
+      border-right: none;
+    }
+    .font-size-group button.active {
+      background: var(--accent-soft);
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+
+    /* Score Edit Row */
+    .scores-edit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .score-edit-row {
+      display: grid;
+      grid-template-columns: minmax(115px, 1fr) 62px auto 62px minmax(115px, 1fr) auto auto;
+      gap: 6px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .score-edit-row select {
+      text-align: center;
+      font-weight: 700;
+      padding: 6px 4px;
+    }
+    .vs-label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Upload Drop Button */
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hidden-file-input {
+      display: none;
+    }
+
+    /* Lightbox Stage */
+    .lightbox-stage {
+      background: #020617;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      min-height: 220px;
+      max-height: 58dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 8px;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 54dvh;
+      object-fit: contain;
+      border-radius: 6px;
+      cursor: zoom-in;
+      transition: transform 0.2s ease;
+    }
+    .lightbox-stage img.zoomed {
+      max-width: none;
+      max-height: none;
+      width: 180%;
+      cursor: zoom-out;
+    }
+    .lightbox-stage video {
+      max-width: 100%;
+      max-height: 54dvh;
+      border-radius: 6px;
+    }
+
+    /* History Manager Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      min-height: 34px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      border-radius: 999px;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+    .hist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 44dvh;
+      overflow-y: auto;
+    }
+    .hist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(23, 33, 56, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    .hist-row-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+      font-size: 0.92rem;
+    }
+    .hist-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Settings */
+    .setting-block {
+      background: rgba(23, 33, 56, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .switch-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 160px;
+      accent-color: var(--accent);
+    }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: min(calc(100vw - 32px), 340px);
+    }
+    .toast {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      font-size: 0.9rem;
+      font-weight: 600;
+      animation: toastIn 0.18s ease-out;
+    }
+    .toast.success { border-color: var(--win); color: #dcfce7; }
+    .toast.warn { border-color: var(--draw); color: #fef9c3; }
+    .toast.error { border-color: var(--lose); color: #fee2e2; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================================
+       Responsive Breakpoints
+       ===================================================================== */
+    @media (max-width: 820px) {
+      .filter-controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      .score-edit-row {
+        grid-template-columns: 1fr 64px auto 64px;
+      }
+    }
+    @media (max-width: 600px) {
+      .header-inner {
+        padding: 10px 12px;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .container {
+        padding: 12px;
+      }
+      .filter-controls,
+      .form-grid-top,
+      .date-dual {
+        grid-template-columns: 1fr;
+      }
+      .popup-body,
+      .popup-header,
+      .popup-footer {
+        padding: 12px;
+      }
+      .score-edit-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .vs-label {
+        display: none;
+      }
+      button {
+        min-height: 40px;
+      }
+    }
+    @media (max-width: 374px) {
+      .header-actions button {
+        flex: 1 1 auto;
+        font-size: 0.82rem;
+        padding: 6px 8px;
+      }
+      .media-thumb-btn {
+        width: 54px;
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-dim-layer"></div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⚔️</div>
+        <h1 class="brand-title">Fencing Record</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-open-history">🕘 履歴管理</button>
+        <button type="button" id="btn-open-settings">⚙️ 設定</button>
+        <button type="button" class="btn-primary" id="btn-new-entry">＋ 新しい項目</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Filter Bar -->
+    <section class="filter-panel" aria-label="絞り込み・並び替え">
+      <div class="weapon-pills" id="weapon-filter-pills">
+        <button type="button" class="pill-btn active" data-weapon="すべて">すべて</button>
+        <button type="button" class="pill-btn" data-weapon="エペ">エペ</button>
+        <button type="button" class="pill-btn" data-weapon="フルーレ">フルーレ</button>
+        <button type="button" class="pill-btn" data-weapon="サーブル">サーブル</button>
+      </div>
+      <div class="filter-controls">
+        <div class="input-with-clear">
+          <input type="search" id="filter-query" placeholder="大会名・練習名で検索..." aria-label="大会名・練習名で検索" />
+          <button type="button" class="clear-inline-btn" id="btn-clear-query" title="検索をクリア">×</button>
+        </div>
+        <div class="input-with-clear">
+          <input type="date" id="filter-date" aria-label="日付で絞り込み" />
+          <button type="button" class="clear-inline-btn" id="btn-clear-date" title="日付をクリア">×</button>
+        </div>
+        <select id="sort-order" aria-label="並び替え">
+          <option value="desc">新しい順</option>
+          <option value="asc">古い順</option>
+        </select>
+        <button type="button" id="btn-reset-filters" class="btn-sm">リセット</button>
+      </div>
+    </section>
+
+    <div class="status-bar">
+      <div id="result-count">0件を表示中</div>
+      <div class="auto-scale-badge" id="auto-scale-status">自動リサイズ: ON (100%)</div>
+    </div>
+
+    <!-- Entries Grid -->
+    <section id="entries-grid" class="entries-grid" data-auto-resize="true" data-item-count="1" aria-live="polite"></section>
+  </main>
+
+  <!-- Datalists for history autocomplete -->
+  <datalist id="dl-events"></datalist>
+  <datalist id="dl-players"></datalist>
+
+  <!-- Popup 1: View Entry -->
+  <div id="view-popup" class="popup-overlay" role="dialog" aria-modal="true" aria-labelledby="view-popup-title">
+    <div id="view-popup-dialog" class="popup-dialog popup-lg">
+      <div class="popup-header">
+        <h2 id="view-popup-title" class="popup-title">項目の閲覧</h2>
+        <button type="button" class="btn-ghost btn-sm" data-close-popup="view-popup">✕</button>
+      </div>
+      <div class="popup-body" id="view-popup-body"></div>
+      <div class="popup-footer">
+        <div class="footer-group">
+          <button type="button" class="btn-sm" id="btn-view-prev">← 前の項目</button>
+          <button type="button" class="btn-sm" id="btn-view-next">次の項目 →</button>
+        </div>
+        <div class="footer-group">
+          <button type="button" class="btn-sm" id="btn-view-edit">✏️ 再編集</button>
+          <button type="button" class="btn-sm btn-danger" id="btn-view-delete">🗑 削除</button>
+          <button type="button" class="btn-sm" data-close-popup="view-popup">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup 2: Create / Re-edit Entry -->
+  <div id="edit-popup" class="popup-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-popup-title">
+    <div id="edit-popup-dialog" class="popup-dialog popup-lg">
+      <div class="popup-header">
+        <h2 id="edit-popup-title" class="popup-title">新しい項目</h2>
+        <button type="button" class="btn-ghost btn-sm" data-close-popup="edit-popup">✕</button>
+      </div>
+      <div class="popup-body">
+        <div class="form-grid-top">
+          <div class="form-field full">
+            <label class="form-label" for="edit-title">大会名・練習名 *</label>
+            <input type="text" id="edit-title" list="dl-events" placeholder="例：関東学生選手権 / 夜間練習" />
+            <div class="quick-chips" id="event-quick-chips"></div>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="edit-weapon">種目</label>
+            <select id="edit-weapon">
+              <option value="エペ">エペ</option>
+              <option value="フルーレ">フルーレ</option>
+              <option value="サーブル">サーブル</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="edit-date-text">日付（手入力 / カレンダー）</label>
+            <div class="date-dual">
+              <input type="text" id="edit-date-text" placeholder="YYYY-MM-DD" inputmode="numeric" />
+              <input type="date" id="edit-date-picker" aria-label="カレンダーから日付を選択" />
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-row" style="margin-top:4px;">
+          <span class="form-label">日記の各項目（最小1件・自動リサイズ対応）</span>
+          <button type="button" class="btn-sm btn-primary" id="btn-add-subitem">＋ 小項目を追加</button>
+        </div>
+
+        <div id="edit-subitems-container" class="subitems-stack" data-auto-resize="true" data-item-count="1"></div>
+      </div>
+      <div class="popup-footer">
+        <div class="footer-group">
+          <button type="button" class="btn-sm" id="btn-edit-cancel" data-close-popup="edit-popup">キャンセル</button>
+        </div>
+        <div class="footer-group">
+          <button type="button" class="btn-primary" id="btn-save-entry">💾 保存する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup 3: Media Lightbox -->
+  <div id="lightbox-popup" class="popup-overlay" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div id="lightbox-dialog" class="popup-dialog popup-lightbox">
+      <div class="popup-header">
+        <h2 id="lightbox-title" class="popup-title">メディア閲覧</h2>
+        <button type="button" class="btn-ghost btn-sm" data-close-popup="lightbox-popup">✕</button>
+      </div>
+      <div class="popup-body">
+        <div id="lightbox-stage" class="lightbox-stage"></div>
+        <div id="lightbox-meta" style="font-size:0.84rem; color:var(--text-dim); text-align:center;"></div>
+      </div>
+      <div class="popup-footer">
+        <div class="footer-group">
+          <button type="button" class="btn-sm" id="btn-lb-prev">← 前</button>
+          <button type="button" class="btn-sm" id="btn-lb-next">次 →</button>
+        </div>
+        <div class="footer-group">
+          <button type="button" class="btn-sm" id="btn-lb-download">⬇️ 端末に保存・外部アプリで開く</button>
+          <button type="button" class="btn-sm" data-close-popup="lightbox-popup">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup 4: Input History Manager -->
+  <div id="history-popup" class="popup-overlay" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div id="history-dialog" class="popup-dialog popup-md">
+      <div class="popup-header">
+        <h2 id="history-title" class="popup-title">入力履歴管理</h2>
+        <button type="button" class="btn-ghost btn-sm" data-close-popup="history-popup">✕</button>
+      </div>
+      <div class="popup-body">
+        <div class="tabs" id="history-tabs">
+          <button type="button" class="tab-btn active" data-htab="events">大会名・練習名</button>
+          <button type="button" class="tab-btn" data-htab="players">選手名</button>
+          <button type="button" class="tab-btn" data-htab="matchups">対戦カード</button>
+        </div>
+        <div class="hist-add-row">
+          <input type="text" id="hist-new-input" placeholder="新しい履歴を追加..." />
+          <button type="button" class="btn-primary btn-sm" id="btn-hist-add">追加</button>
+        </div>
+        <div id="hist-list" class="hist-list"></div>
+      </div>
+      <div class="popup-footer">
+        <button type="button" class="btn-danger btn-sm" id="btn-hist-clear">このカテゴリを全削除</button>
+        <button type="button" class="btn-sm" data-close-popup="history-popup">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup 4b: Player Name History Picker -->
+  <div id="player-history-popup" class="popup-overlay" role="dialog" aria-modal="true" aria-labelledby="player-history-title">
+    <div id="player-history-dialog" class="popup-dialog popup-sm">
+      <div class="popup-header">
+        <h2 id="player-history-title" class="popup-title">選手名履歴</h2>
+        <button type="button" class="btn-ghost btn-sm" data-close-popup="player-history-popup">✕</button>
+      </div>
+      <div class="popup-body">
+        <div id="player-picker-save-area" style="display:none;">
+          <button type="button" class="btn-sm" id="btn-player-picker-save-current" style="width:100%;"></button>
+        </div>
+        <div class="hist-add-row">
+          <input type="text" id="player-picker-input" placeholder="選手名を検索 / 新規追加..." />
+          <button type="button" class="btn-primary btn-sm" id="btn-player-picker-add">追加・反映</button>
+        </div>
+        <div id="player-picker-list" class="hist-list"></div>
+      </div>
+      <div class="popup-footer">
+        <span id="player-picker-count" style="font-size:0.78rem; color:var(--text-dim);">登録: 0件</span>
+        <button type="button" class="btn-sm" data-close-popup="player-history-popup">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup 5: Settings -->
+  <div id="settings-popup" class="popup-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div id="settings-dialog" class="popup-dialog popup-md">
+      <div class="popup-header">
+        <h2 id="settings-title" class="popup-title">設定</h2>
+        <button type="button" class="btn-ghost btn-sm" data-close-popup="settings-popup">✕</button>
+      </div>
+      <div class="popup-body">
+        <div class="setting-block">
+          <div class="form-label">表示設定</div>
+          <label class="switch-label">
+            <input type="checkbox" id="toggle-auto-resize" checked />
+            <span>項目数の増減による自動リサイズ</span>
+          </label>
+          <span style="font-size:0.8rem; color:var(--text-dim);">ONにすると項目が増えた時に自動で縮小し、削除すると元のサイズへ戻ります。</span>
+        </div>
+
+        <div class="setting-block">
+          <div class="form-label">バックアップ（JSON エクスポート / インポート）</div>
+          <div class="upload-row">
+            <button type="button" class="btn-primary btn-sm" id="btn-export-json">📤 JSONエクスポート</button>
+            <button type="button" class="btn-sm" id="btn-import-json">📥 JSONインポート</button>
+            <input type="file" id="import-file-input" class="hidden-file-input" accept="application/json,.json" />
+          </div>
+        </div>
+      </div>
+      <div class="popup-footer">
+        <span style="font-size:0.78rem; color:var(--text-dim);">Fencing Record (Offline IndexedDB)</span>
+        <button type="button" class="btn-sm" data-close-popup="settings-popup">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup 6: Confirm Dialog -->
+  <div id="confirm-popup" class="popup-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div id="confirm-dialog" class="popup-dialog popup-sm">
+      <div class="popup-header">
+        <h2 id="confirm-title" class="popup-title">確認</h2>
+        <button type="button" class="btn-ghost btn-sm" id="btn-confirm-cancel-x">✕</button>
+      </div>
+      <div class="popup-body">
+        <p id="confirm-message" style="margin:0; white-space:pre-wrap; font-size:0.95rem;"></p>
+      </div>
+      <div class="popup-footer" style="justify-content:flex-end;">
+        <button type="button" class="btn-sm" id="btn-confirm-cancel">キャンセル</button>
+        <button type="button" class="btn-danger btn-sm" id="btn-confirm-ok">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         Constants & Storage Keys
+         ===================================================================== */
+      const DB_NAME = 'FencingRecordDB';
+      const DB_VERSION = 1;
+      const LS_PREFIX = 'fencing_record_';
+      const LS_KEYS = {
+        events: `${LS_PREFIX}history_events`,
+        players: `${LS_PREFIX}history_players`,
+        matchups: `${LS_PREFIX}history_matchups`,
+        autoResize: `${LS_PREFIX}auto_resize`
+      };
+
+      const FONT_LABELS = { sm: '小', md: '標準', lg: '大', xl: '特大' };
+      const FONT_KEYS = ['sm', 'md', 'lg', 'xl'];
+
+      /* =====================================================================
+         State
+         ===================================================================== */
+      let db = null;
+      let entries = [];
+      let filterState = { weapon: 'すべて', query: '', date: '', sort: 'desc' };
+      let autoResizeEnabled = true;
+
+      let histories = { events: [], players: [], matchups: [] };
+      let activeHistTab = 'events';
+      let editingHistIdx = null;
+      let lastPlayerTargetMap = new Map();
+      let playerPickerState = { subIdx: null, si: null, field: 'playerA', query: '' };
+
+      let currentViewId = null;
+      let editDraft = null;
+      let originalSavedMediaIds = new Set();
+      let pendingMediaMap = new Map();
+      let pendingPreviewUrlMap = new Map();
+      let mediaUrlCache = new Map();
+      const fallbackThumbCache = { image: null, video: null };
+      let activeConfirmCancel = null;
+
+      let lightboxState = { list: [], index: 0, zoomed: false };
+      let lightboxRenderToken = 0;
+
+      const popupStack = [];
+      let rafResizePending = false;
+
+      /* =====================================================================
+         Utilities
+         ===================================================================== */
+      const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      const isImeComposing = (e) => Boolean(e && (e.isComposing || e.keyCode === 229));
+
+      const cssEsc = (str) => {
+        if (window.CSS && typeof window.CSS.escape === 'function') {
+          return window.CSS.escape(String(str));
+        }
+        return String(str).replace(/["\\#.:[\]]/g, '\\$&');
+      };
+
+      const todayISO = () => {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeDateStr(raw) {
+        const s = String(raw || '').trim().replace(/\//g, '-');
+        if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return null;
+        const [y, m, d] = s.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+        return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
+
+      function countBucket(n) {
+        if (n <= 1) return '1';
+        if (n === 2) return '2';
+        if (n === 3) return '3';
+        return '4plus';
+      }
+
+      function autoScaleFactor(n) {
+        if (!autoResizeEnabled) return 1;
+        if (n <= 1) return 1;
+        if (n === 2) return 0.94;
+        if (n === 3) return 0.89;
+        return 0.85;
+      }
+
+      function toast(message, type = 'info') {
+        const box = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = message;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function getScoreResult(a, b) {
+        const na = Number(a);
+        const nb = Number(b);
+        if (na > nb) return 'WIN';
+        if (na < nb) return 'LOSE';
+        return 'DRAW';
+      }
+
+      function lsGet(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch {
+          return null;
+        }
+      }
+
+      function lsSet(key, val) {
+        try {
+          localStorage.setItem(key, val);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      /* =====================================================================
+         IndexedDB Layer (Atomic Transaction Completion Guards)
+         ===================================================================== */
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains('entries')) {
+              d.createObjectStore('entries', { keyPath: 'id' });
+            }
+            if (!d.objectStoreNames.contains('media')) {
+              d.createObjectStore('media', { keyPath: 'id' });
+            }
+            if (!d.objectStoreNames.contains('settings')) {
+              d.createObjectStore('settings', { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function idbTx(storeName, mode, fn) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, mode);
+          const store = tx.objectStore(storeName);
+          let result;
+          let failed = false;
+          const fail = (err) => {
+            if (failed) return;
+            failed = true;
+            reject(err || new Error('IndexedDB transaction failed'));
+          };
+          let req;
+          try {
+            req = fn(store);
+          } catch (err) {
+            try { tx.abort(); } catch { /* ignore */ }
+            fail(err);
+            return;
+          }
+          req.onsuccess = () => { result = req.result; };
+          req.onerror = () => fail(req.error);
+          tx.onerror = () => fail(tx.error);
+          tx.onabort = () => fail(tx.error || new Error('IndexedDB transaction aborted'));
+          tx.oncomplete = () => { if (!failed) resolve(result); };
+        });
+      }
+
+      const idbGetAll = (s) => idbTx(s, 'readonly', (st) => st.getAll());
+      const idbGet = (s, k) => idbTx(s, 'readonly', (st) => st.get(k));
+      const idbPut = (s, v) => idbTx(s, 'readwrite', (st) => st.put(v));
+
+      function idbReplaceAllAndSeed(entriesList, mediaList, clearFirst) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['entries', 'media'], 'readwrite');
+          const eStore = tx.objectStore('entries');
+          const mStore = tx.objectStore('media');
+          let failed = false;
+          const fail = (err) => {
+            if (failed) return;
+            failed = true;
+            reject(err || new Error('IndexedDB batch write failed'));
+          };
+          tx.oncomplete = () => { if (!failed) resolve(); };
+          tx.onerror = () => fail(tx.error);
+          tx.onabort = () => fail(tx.error || new Error('IndexedDB batch aborted'));
+          try {
+            if (clearFirst) {
+              eStore.clear();
+              mStore.clear();
+            }
+            for (const e of entriesList) eStore.put(e);
+            for (const m of mediaList) mStore.put(m);
+          } catch (err) {
+            try { tx.abort(); } catch { /* ignore */ }
+            fail(err);
+          }
+        });
+      }
+
+      function saveEntryAtomic(entryObj, newMediaRecords, deleteMediaIds) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['entries', 'media'], 'readwrite');
+          const eStore = tx.objectStore('entries');
+          const mStore = tx.objectStore('media');
+          let failed = false;
+          const fail = (err) => {
+            if (failed) return;
+            failed = true;
+            reject(err || new Error('IndexedDB save failed'));
+          };
+          tx.oncomplete = () => { if (!failed) resolve(); };
+          tx.onerror = () => fail(tx.error);
+          tx.onabort = () => fail(tx.error || new Error('IndexedDB save aborted'));
+          try {
+            for (const rec of newMediaRecords) mStore.put(rec);
+            eStore.put(entryObj);
+            for (const mid of deleteMediaIds) mStore.delete(mid);
+          } catch (err) {
+            try { tx.abort(); } catch { /* ignore */ }
+            fail(err);
+          }
+        });
+      }
+
+      function deleteEntryAtomic(entryId, deleteMediaIds) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['entries', 'media'], 'readwrite');
+          const eStore = tx.objectStore('entries');
+          const mStore = tx.objectStore('media');
+          let failed = false;
+          const fail = (err) => {
+            if (failed) return;
+            failed = true;
+            reject(err || new Error('IndexedDB delete failed'));
+          };
+          tx.oncomplete = () => { if (!failed) resolve(); };
+          tx.onerror = () => fail(tx.error);
+          tx.onabort = () => fail(tx.error || new Error('IndexedDB delete aborted'));
+          try {
+            eStore.delete(entryId);
+            for (const mid of deleteMediaIds) mStore.delete(mid);
+          } catch (err) {
+            try { tx.abort(); } catch { /* ignore */ }
+            fail(err);
+          }
+        });
+      }
+
+      /* =====================================================================
+         localStorage Histories & Settings
+         ===================================================================== */
+      function loadLocalPrefs() {
+        try {
+          const ev = JSON.parse(lsGet(LS_KEYS.events) || '[]');
+          const pl = JSON.parse(lsGet(LS_KEYS.players) || '[]');
+          const ma = JSON.parse(lsGet(LS_KEYS.matchups) || '[]');
+          histories.events = Array.isArray(ev) ? ev.map(String) : [];
+          histories.players = Array.isArray(pl) ? pl.map(String) : [];
+          histories.matchups = Array.isArray(ma) ? ma.map(String) : [];
+        } catch {
+          histories = { events: [], players: [], matchups: [] };
+        }
+        const ar = lsGet(LS_KEYS.autoResize);
+        autoResizeEnabled = ar === null ? true : ar === 'true';
+        document.getElementById('toggle-auto-resize').checked = autoResizeEnabled;
+      }
+
+      function syncPlayersHistoryBackup() {
+        if (!db) return;
+        idbPut('settings', { key: 'history_players', value: [...histories.players] }).catch(() => {});
+      }
+
+      function saveHistories() {
+        lsSet(LS_KEYS.events, JSON.stringify(histories.events));
+        lsSet(LS_KEYS.players, JSON.stringify(histories.players));
+        lsSet(LS_KEYS.matchups, JSON.stringify(histories.matchups));
+        syncPlayersHistoryBackup();
+        refreshDatalists();
+        if (editDraft) refreshPlayerQuickChips();
+      }
+
+      function pushUniqueHistory(cat, val) {
+        const clean = String(val || '').trim();
+        if (!clean) return;
+        const arr = histories[cat];
+        const idx = arr.indexOf(clean);
+        if (idx !== -1) arr.splice(idx, 1);
+        arr.unshift(clean);
+        const limit = cat === 'players' ? 200 : 40;
+        if (arr.length > limit) arr.length = limit;
+      }
+
+      function refreshDatalists() {
+        document.getElementById('dl-events').innerHTML = histories.events
+          .map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
+        document.getElementById('dl-players').innerHTML = histories.players
+          .map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
+      }
+
+      /* =====================================================================
+         Media Thumbnail Generation & Caching
+         ===================================================================== */
+      function fallbackThumbDataUrl(isVideo) {
+        const key = isVideo ? 'video' : 'image';
+        if (fallbackThumbCache[key]) return fallbackThumbCache[key];
+        const c = document.createElement('canvas');
+        c.width = 240; c.height = 180;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 240, 180);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 42px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isVideo ? '▶' : '🖼', 120, 82);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '14px sans-serif';
+        ctx.fillText(isVideo ? 'VIDEO' : 'PHOTO', 120, 130);
+        fallbackThumbCache[key] = c.toDataURL('image/jpeg', 0.8);
+        return fallbackThumbCache[key];
+      }
+
+      function generateImageThumb(file) {
+        return new Promise((resolve) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxW = 320;
+              const scale = Math.min(1, maxW / (img.naturalWidth || 1));
+              const c = document.createElement('canvas');
+              c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+              c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              URL.revokeObjectURL(url);
+              resolve(c.toDataURL('image/jpeg', 0.78));
+            } catch {
+              URL.revokeObjectURL(url);
+              resolve(fallbackThumbDataUrl(false));
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(fallbackThumbDataUrl(false));
+          };
+          img.src = url;
+        });
+      }
+
+      function generateVideoThumb(file) {
+        return new Promise((resolve) => {
+          const url = URL.createObjectURL(file);
+          const video = document.createElement('video');
+          video.muted = true;
+          video.playsInline = true;
+          video.preload = 'metadata';
+          let done = false;
+          let timer = null;
+          const finish = (thumb, dur = 0) => {
+            if (done) return;
+            done = true;
+            if (timer !== null) {
+              clearTimeout(timer);
+              timer = null;
+            }
+            try {
+              video.pause();
+              video.removeAttribute('src');
+              video.load();
+            } catch { /* ignore */ }
+            try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+            resolve({ thumb, duration: Number.isFinite(dur) ? dur : 0 });
+          };
+          timer = setTimeout(() => finish(fallbackThumbDataUrl(true), 0), 4500);
+          video.onloadedmetadata = () => {
+            const dur = Number.isFinite(video.duration) ? video.duration : 0;
+            const target = dur > 0 ? Math.min(0.4, dur / 3) : 0;
+            try {
+              video.currentTime = target;
+            } catch {
+              finish(fallbackThumbDataUrl(true), dur);
+            }
+          };
+          video.onseeked = () => {
+            try {
+              const w = video.videoWidth || 320;
+              const h = video.videoHeight || 180;
+              const scale = Math.min(1, 320 / w);
+              const c = document.createElement('canvas');
+              c.width = Math.max(1, Math.round(w * scale));
+              c.height = Math.max(1, Math.round(h * scale));
+              c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+              finish(c.toDataURL('image/jpeg', 0.78), video.duration || 0);
+            } catch {
+              finish(fallbackThumbDataUrl(true), video.duration || 0);
+            }
+          };
+          video.onerror = () => finish(fallbackThumbDataUrl(true), 0);
+          video.src = url;
+        });
+      }
+
+      function clearPendingMedia() {
+        for (const u of pendingPreviewUrlMap.values()) {
+          try { URL.revokeObjectURL(u); } catch { /* ignore */ }
+        }
+        pendingPreviewUrlMap.clear();
+        pendingMediaMap.clear();
+      }
+
+      function clearMediaUrlCache() {
+        for (const entry of mediaUrlCache.values()) {
+          if (entry && entry.url) {
+            try { URL.revokeObjectURL(entry.url); } catch { /* ignore */ }
+          }
+        }
+        mediaUrlCache.clear();
+      }
+
+      function revokeCachedMedia(mediaId) {
+        const entry = mediaUrlCache.get(mediaId);
+        if (entry && entry.url) {
+          try { URL.revokeObjectURL(entry.url); } catch { /* ignore */ }
+        }
+        mediaUrlCache.delete(mediaId);
+      }
+
+      async function getMediaRecord(mediaId) {
+        if (pendingMediaMap.has(mediaId)) {
+          return pendingMediaMap.get(mediaId);
+        }
+        return await idbGet('media', mediaId);
+      }
+
+      async function getMediaThumb(mediaId) {
+        if (mediaUrlCache.has(mediaId)) {
+          const cached = mediaUrlCache.get(mediaId);
+          return { thumb: cached.thumb, kind: cached.rec?.kind || 'image' };
+        }
+        const rec = await getMediaRecord(mediaId);
+        if (!rec) return null;
+        return {
+          thumb: rec.thumbnail || fallbackThumbDataUrl(rec.kind === 'video'),
+          kind: rec.kind === 'video' ? 'video' : 'image'
+        };
+      }
+
+      async function getMediaDisplayUrl(mediaId) {
+        if (mediaUrlCache.has(mediaId)) return mediaUrlCache.get(mediaId);
+        const rec = await getMediaRecord(mediaId);
+        if (!rec) return null;
+        const isPending = pendingMediaMap.has(mediaId);
+        let url = null;
+        if (rec.blob) {
+          if (isPending) {
+            url = pendingPreviewUrlMap.get(mediaId) || URL.createObjectURL(rec.blob);
+            pendingPreviewUrlMap.set(mediaId, url);
+          } else {
+            url = URL.createObjectURL(rec.blob);
+          }
+        }
+        const obj = { url, thumb: rec.thumbnail || fallbackThumbDataUrl(rec.kind === 'video'), rec };
+        if (url && !isPending) {
+          mediaUrlCache.set(mediaId, obj);
+        }
+        return obj;
+      }
+
+      async function downloadMedia(mediaId) {
+        try {
+          const rec = await getMediaRecord(mediaId);
+          if (!rec || !rec.blob) {
+            toast('メディアが見つかりません', 'error');
+            return;
+          }
+          const url = URL.createObjectURL(rec.blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = rec.name || (rec.kind === 'video' ? 'fencing_video.mp4' : 'fencing_photo.jpg');
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } catch {
+          toast('メディアの保存に失敗しました', 'error');
+        }
+      }
+
+      /* =====================================================================
+         CRITICAL: Above-Left Popup Positioning Engine
+         ===================================================================== */
+      function positionPopupAboveLeft(overlayEl, dialogEl, anchorEl) {
+        if (!overlayEl || !dialogEl) return;
+        overlayEl.classList.add('open', 'is-above-left');
+        dialogEl.style.position = 'fixed';
+        dialogEl.style.margin = '0';
+        dialogEl.style.right = 'auto';
+        dialogEl.style.bottom = 'auto';
+
+        const vvp = window.visualViewport;
+        const vw = vvp ? Math.round(vvp.width) : window.innerWidth;
+        const vh = vvp ? Math.round(vvp.height) : window.innerHeight;
+        const ox = vvp ? Math.round(vvp.offsetLeft) : 0;
+        const oy = vvp ? Math.round(vvp.offsetTop) : 0;
+        const margin = vw <= 520 ? 8 : 12;
+        const gap = 10;
+        const leftShift = 28;
+
+        const rect = dialogEl.getBoundingClientRect();
+        const pw = rect.width || dialogEl.offsetWidth;
+        const ph = rect.height || dialogEl.offsetHeight;
+
+        let left;
+        let top;
+
+        if (anchorEl && anchorEl.isConnected) {
+          const r = anchorEl.getBoundingClientRect();
+          left = (r.left + r.width / 2) - (pw / 2) - leftShift;
+          top = r.top - ph - gap;
+        } else {
+          left = ox + (vw - pw) / 2 - leftShift;
+          top = oy + (vh - ph) / 2 - 36;
+        }
+
+        const minLeft = ox + margin;
+        const minTop = oy + margin;
+        const maxLeft = Math.max(minLeft, ox + vw - pw - margin);
+        const maxTop = Math.max(minTop, oy + vh - ph - margin);
+        left = Math.round(Math.max(minLeft, Math.min(left, maxLeft)));
+        top = Math.round(Math.max(minTop, Math.min(top, maxTop)));
+
+        dialogEl.style.left = `${left}px`;
+        dialogEl.style.top = `${top}px`;
+        dialogEl.setAttribute('data-positioned', 'above-left');
+      }
+
+      function openPopup(overlayId, anchorEl = null) {
+        const overlayEl = document.getElementById(overlayId);
+        if (!overlayEl) return;
+        const dialogEl = overlayEl.querySelector('.popup-dialog');
+        if (!dialogEl) return;
+
+        const existingIdx = popupStack.findIndex((p) => p.overlayEl === overlayEl);
+        if (existingIdx !== -1) popupStack.splice(existingIdx, 1);
+
+        popupStack.push({ overlayEl, dialogEl, anchorEl });
+        overlayEl.style.zIndex = String(100 + popupStack.length * 10);
+        overlayEl.classList.add('open', 'is-above-left');
+        requestAnimationFrame(() => positionPopupAboveLeft(overlayEl, dialogEl, anchorEl));
+      }
+
+      function stopLightboxMedia() {
+        lightboxRenderToken += 1;
+        const stage = document.getElementById('lightbox-stage');
+        if (!stage) return;
+        const vid = stage.querySelector('video');
+        if (vid) {
+          try {
+            vid.pause();
+            vid.removeAttribute('src');
+            vid.load();
+          } catch { /* ignore */ }
+        }
+        stage.innerHTML = '';
+      }
+
+      function closePopup(overlayId) {
+        const overlayEl = document.getElementById(overlayId);
+        if (!overlayEl) return;
+
+        if (overlayId === 'confirm-popup' && typeof activeConfirmCancel === 'function') {
+          const cancelFn = activeConfirmCancel;
+          activeConfirmCancel = null;
+          cancelFn();
+          return;
+        }
+        if (overlayId === 'lightbox-popup') {
+          stopLightboxMedia();
+        }
+        if (overlayId === 'edit-popup') {
+          clearPendingMedia();
+          editDraft = null;
+          originalSavedMediaIds = new Set();
+        }
+
+        const idx = popupStack.findIndex((p) => p.overlayEl === overlayEl);
+        if (idx !== -1) popupStack.splice(idx, 1);
+        const dialogEl = overlayEl.querySelector('.popup-dialog');
+        overlayEl.classList.remove('open', 'is-above-left');
+        overlayEl.style.zIndex = '';
+        if (dialogEl) {
+          dialogEl.style.left = '';
+          dialogEl.style.top = '';
+          dialogEl.style.position = '';
+          dialogEl.style.margin = '';
+          dialogEl.style.right = '';
+          dialogEl.style.bottom = '';
+          dialogEl.removeAttribute('data-positioned');
+        }
+      }
+
+      function repositionOpenPopups() {
+        if (rafResizePending) return;
+        rafResizePending = true;
+        requestAnimationFrame(() => {
+          rafResizePending = false;
+          popupStack.forEach((p) => {
+            if (p.overlayEl.classList.contains('open')) {
+              positionPopupAboveLeft(p.overlayEl, p.dialogEl, p.anchorEl);
+            }
+          });
+        });
+      }
+
+      function confirmDialog(message, anchorEl = null, okLabel = '削除する') {
+        return new Promise((resolve) => {
+          document.getElementById('confirm-message').textContent = message;
+          document.getElementById('btn-confirm-ok').textContent = okLabel;
+          const okBtn = document.getElementById('btn-confirm-ok');
+          const cancelBtn = document.getElementById('btn-confirm-cancel');
+          const cancelX = document.getElementById('btn-confirm-cancel-x');
+
+          const cleanup = (val) => {
+            activeConfirmCancel = null;
+            okBtn.onclick = null;
+            cancelBtn.onclick = null;
+            cancelX.onclick = null;
+            closePopup('confirm-popup');
+            resolve(val);
+          };
+          activeConfirmCancel = () => cleanup(false);
+          okBtn.onclick = () => cleanup(true);
+          cancelBtn.onclick = () => cleanup(false);
+          cancelX.onclick = () => cleanup(false);
+          openPopup('confirm-popup', anchorEl);
+        });
+      }
+
+      /* =====================================================================
+         Filtering & Sorting
+         ===================================================================== */
+      function getFilteredEntries() {
+        const q = filterState.query.trim().toLowerCase();
+        const list = entries.filter((e) => {
+          if (filterState.weapon !== 'すべて' && e.weapon !== filterState.weapon) return false;
+          if (filterState.date && e.date !== filterState.date) return false;
+          if (q && !String(e.title || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+        list.sort((a, b) => {
+          const da = a.date || '';
+          const db = b.date || '';
+          if (da !== db) return filterState.sort === 'desc' ? db.localeCompare(da) : da.localeCompare(db);
+          return filterState.sort === 'desc' ? (b.updatedAt || 0) - (a.updatedAt || 0) : (a.updatedAt || 0) - (b.updatedAt || 0);
+        });
+        return list;
+      }
+
+      /* =====================================================================
+         Render Main Entries Grid
+         ===================================================================== */
+      async function renderGrid() {
+        const grid = document.getElementById('entries-grid');
+        const list = getFilteredEntries();
+        const total = list.length;
+
+        grid.setAttribute('data-auto-resize', String(autoResizeEnabled));
+        grid.setAttribute('data-item-count', countBucket(Math.max(1, total)));
+
+        const scalePct = Math.round(autoScaleFactor(total) * 100);
+        document.getElementById('result-count').textContent = `${total}件を表示中（全${entries.length}件）`;
+        document.getElementById('auto-scale-status').textContent =
+          `自動リサイズ: ${autoResizeEnabled ? `ON (${scalePct}%)` : 'OFF (100%)'}`;
+
+        if (total === 0) {
+          grid.innerHTML = `
+            <div class="empty-state">
+              <p>条件に一致する項目がありません。</p>
+              <button type="button" class="btn-sm" id="btn-empty-reset">絞り込みをリセット</button>
+            </div>
+          `;
+          document.getElementById('btn-empty-reset').onclick = resetFilters;
+          return;
+        }
+
+        grid.innerHTML = list.map((e) => {
+          const subCount = (e.items || []).length;
+          const totalScores = (e.items || []).reduce((acc, it) => acc + (it.scores || []).length, 0);
+          const totalMedia = (e.items || []).reduce((acc, it) => acc + (it.mediaIds || []).length, 0);
+          const subHtml = (e.items || []).map((it) => {
+            const fs = FONT_KEYS.includes(it.fontSize) ? it.fontSize : 'md';
+            const scoresHtml = (it.scores || []).slice(0, 3).map((s) => {
+              const res = getScoreResult(s.scoreA, s.scoreB);
+              return `
+                <div class="score-line">
+                  <span class="score-players">${escapeHtml(s.playerA || '選手A')} vs ${escapeHtml(s.playerB || '選手B')}</span>
+                  <span class="score-values">
+                    ${escapeHtml(s.scoreA)} - ${escapeHtml(s.scoreB)}
+                    <span class="result-badge result-${res}">${res}</span>
+                  </span>
+                </div>
+              `;
+            }).join('');
+            const thumbsHtml = (it.mediaIds || []).slice(0, 4).map((mid) => `
+              <button type="button" class="media-thumb-btn" data-lb-open="${escapeHtml(mid)}" data-lb-list="${escapeHtml((it.mediaIds || []).join(','))}" title="拡大表示">
+                <img alt="サムネイル" data-thumb-id="${escapeHtml(mid)}" src="${fallbackThumbDataUrl(false)}" />
+                <span class="video-play-indicator" data-vbadge="${escapeHtml(mid)}" style="display:none;">▶</span>
+              </button>
+            `).join('');
+            return `
+              <div class="subitem-preview item-font-${fs}">
+                <div class="subitem-heading-row">
+                  <span class="subitem-heading">${escapeHtml(it.heading || '記録')}</span>
+                  <span class="font-tag">${FONT_LABELS[fs]}</span>
+                </div>
+                ${scoresHtml ? `<div class="score-chip-list">${scoresHtml}</div>` : ''}
+                ${it.comment ? `<p class="comment-preview comment-clamp">${escapeHtml(it.comment)}</p>` : ''}
+                ${thumbsHtml ? `<div class="media-strip">${thumbsHtml}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <article class="entry-card" data-entry-id="${escapeHtml(e.id)}" tabindex="0">
+              <div class="card-top">
+                <div class="card-badges">
+                  <span class="weapon-badge weapon-${escapeHtml(e.weapon)}">${escapeHtml(e.weapon)}</span>
+                  <span class="date-text">${escapeHtml(e.date)}</span>
+                </div>
+              </div>
+              <h3 class="entry-title">${escapeHtml(e.title)}</h3>
+              <div class="subitems-stack" data-auto-resize="${autoResizeEnabled}" data-item-count="${countBucket(subCount)}">
+                ${subHtml}
+              </div>
+              <div class="card-footer">
+                <div class="card-meta">
+                  <span>項目 ${subCount}</span>
+                  <span>試合 ${totalScores}</span>
+                  ${totalMedia > 0 ? `<span>メディア ${totalMedia}</span>` : ''}
+                </div>
+                <div class="card-actions">
+                  <button type="button" class="btn-xs" data-act="view" data-id="${escapeHtml(e.id)}">閲覧</button>
+                  <button type="button" class="btn-xs" data-act="edit" data-id="${escapeHtml(e.id)}">再編集</button>
+                  <button type="button" class="btn-xs btn-danger" data-act="delete" data-id="${escapeHtml(e.id)}">削除</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.entry-card').forEach((card) => {
+          card.addEventListener('click', (ev) => {
+            if (ev.target.closest('button')) return;
+            openViewPopup(card.dataset.entryId, card);
+          });
+          card.addEventListener('keydown', (ev) => {
+            if (ev.target !== card || isImeComposing(ev)) return;
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              openViewPopup(card.dataset.entryId, card);
+            }
+          });
+        });
+        grid.querySelectorAll('button[data-act="view"]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const card = btn.closest('.entry-card') || btn;
+            openViewPopup(btn.dataset.id, card);
+          });
+        });
+        grid.querySelectorAll('button[data-act="edit"]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const card = btn.closest('.entry-card') || btn;
+            openEditPopup(btn.dataset.id, card);
+          });
+        });
+        grid.querySelectorAll('button[data-act="delete"]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const card = btn.closest('.entry-card') || btn;
+            handleDeleteEntry(btn.dataset.id, card);
+          });
+        });
+        grid.querySelectorAll('button[data-lb-open]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const listIds = btn.dataset.lbList.split(',').filter(Boolean);
+            openLightbox(listIds, btn.dataset.lbOpen, btn);
+          });
+        });
+
+        hydrateThumbnails(grid);
+      }
+
+      async function hydrateThumbnails(rootEl) {
+        const imgs = rootEl.querySelectorAll('img[data-thumb-id]');
+        for (const img of imgs) {
+          if (!img.isConnected) continue;
+          const mid = img.dataset.thumbId;
+          const info = await getMediaThumb(mid).catch(() => null);
+          if (!info || !img.isConnected) continue;
+          img.src = info.thumb;
+          if (info.kind === 'video') {
+            const vbadge = img.parentElement ? img.parentElement.querySelector(`[data-vbadge="${cssEsc(mid)}"]`) : null;
+            if (vbadge) vbadge.style.display = 'grid';
+          }
+        }
+      }
+
+      /* =====================================================================
+         View Popup
+         ===================================================================== */
+      function openViewPopup(id, anchorEl = null) {
+        const entry = entries.find((x) => x.id === id);
+        if (!entry) return;
+        currentViewId = id;
+
+        const list = getFilteredEntries();
+        const idx = list.findIndex((x) => x.id === id);
+        document.getElementById('btn-view-prev').disabled = idx <= 0;
+        document.getElementById('btn-view-next').disabled = idx === -1 || idx >= list.length - 1;
+
+        document.getElementById('view-popup-title').textContent = entry.title || '項目の閲覧';
+        const subCount = (entry.items || []).length;
+        const body = document.getElementById('view-popup-body');
+        body.innerHTML = `
+          <div class="card-badges">
+            <span class="weapon-badge weapon-${escapeHtml(entry.weapon)}">${escapeHtml(entry.weapon)}</span>
+            <span class="date-text">${escapeHtml(entry.date)}</span>
+          </div>
+          <div class="subitems-stack" data-auto-resize="${autoResizeEnabled}" data-item-count="${countBucket(subCount)}">
+            ${(entry.items || []).map((it) => {
+              const fs = FONT_KEYS.includes(it.fontSize) ? it.fontSize : 'md';
+              const scoresHtml = (it.scores || []).map((s) => {
+                const res = getScoreResult(s.scoreA, s.scoreB);
+                return `
+                  <div class="score-line">
+                    <span class="score-players">${escapeHtml(s.playerA || '選手A')} vs ${escapeHtml(s.playerB || '選手B')}</span>
+                    <span class="score-values">
+                      ${escapeHtml(s.scoreA)} - ${escapeHtml(s.scoreB)}
+                      <span class="result-badge result-${res}">${res}</span>
+                    </span>
+                  </div>
+                `;
+              }).join('');
+              const mediaHtml = (it.mediaIds || []).map((mid) => `
+                <div class="media-item-wrap">
+                  <button type="button" class="media-thumb-btn" data-lb-open="${escapeHtml(mid)}" data-lb-list="${escapeHtml((it.mediaIds || []).join(','))}">
+                    <img alt="サムネイル" data-thumb-id="${escapeHtml(mid)}" src="${fallbackThumbDataUrl(false)}" />
+                    <span class="video-play-indicator" data-vbadge="${escapeHtml(mid)}" style="display:none;">▶</span>
+                  </button>
+                  <div class="media-mini-actions">
+                    <button type="button" class="btn-xs" data-dl-mid="${escapeHtml(mid)}">保存</button>
+                  </div>
+                </div>
+              `).join('');
+              return `
+                <div class="subitem-preview item-font-${fs}">
+                  <div class="subitem-heading-row">
+                    <span class="subitem-heading">${escapeHtml(it.heading || '記録')}</span>
+                    <span class="font-tag">文字: ${FONT_LABELS[fs]}</span>
+                  </div>
+                  ${scoresHtml ? `<div class="score-chip-list">${scoresHtml}</div>` : ''}
+                  ${it.comment ? `<p class="comment-preview">${escapeHtml(it.comment)}</p>` : ''}
+                  ${mediaHtml ? `<div class="media-strip">${mediaHtml}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        body.querySelectorAll('button[data-lb-open]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openLightbox(btn.dataset.lbList.split(',').filter(Boolean), btn.dataset.lbOpen, btn);
+          });
+        });
+        body.querySelectorAll('button[data-dl-mid]').forEach((btn) => {
+          btn.addEventListener('click', () => downloadMedia(btn.dataset.dlMid));
+        });
+        hydrateThumbnails(body);
+
+        const cardAnchor = anchorEl || document.querySelector(`.entry-card[data-entry-id="${cssEsc(id)}"]`);
+        openPopup('view-popup', cardAnchor);
+      }
+
+      /* =====================================================================
+         Create / Re-edit Popup
+         ===================================================================== */
+      function blankSubItem() {
+        return {
+          id: uid('sub'),
+          heading: '',
+          fontSize: 'md',
+          scores: [],
+          comment: '',
+          mediaIds: []
+        };
+      }
+
+      function openEditPopup(id = null, anchorEl = null) {
+        clearPendingMedia();
+        lastPlayerTargetMap.clear();
+        originalSavedMediaIds = new Set();
+
+        if (id) {
+          const src = entries.find((x) => x.id === id);
+          if (!src) return;
+          editDraft = JSON.parse(JSON.stringify(src));
+          (src.items || []).forEach((it) => {
+            (it.mediaIds || []).forEach((mid) => originalSavedMediaIds.add(mid));
+          });
+          document.getElementById('edit-popup-title').textContent = '項目の再編集';
+        } else {
+          editDraft = {
+            id: uid('entry'),
+            title: '',
+            date: todayISO(),
+            weapon: 'エペ',
+            items: [blankSubItem()],
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          };
+          document.getElementById('edit-popup-title').textContent = '新しい項目';
+        }
+
+        document.getElementById('edit-title').value = editDraft.title || '';
+        document.getElementById('edit-weapon').value = editDraft.weapon || 'エペ';
+        document.getElementById('edit-date-text').value = editDraft.date || todayISO();
+        document.getElementById('edit-date-picker').value = editDraft.date || todayISO();
+
+        renderEventQuickChips();
+        renderEditSubItems();
+
+        closePopup('view-popup');
+        openPopup('edit-popup', anchorEl);
+      }
+
+      function renderEventQuickChips() {
+        const box = document.getElementById('event-quick-chips');
+        box.innerHTML = histories.events.slice(0, 8).map((ev) =>
+          `<button type="button" class="quick-chip" data-ev="${escapeHtml(ev)}">${escapeHtml(ev)}</button>`
+        ).join('');
+        box.querySelectorAll('.quick-chip').forEach((btn) => {
+          btn.onclick = () => { document.getElementById('edit-title').value = btn.dataset.ev; };
+        });
+      }
+
+      function resolvePlayerTarget(subIdx) {
+        const scores = (editDraft && editDraft.items[subIdx] && editDraft.items[subIdx].scores) || [];
+        if (!scores.length) return null;
+        const saved = lastPlayerTargetMap.get(subIdx);
+        if (saved && saved.si >= 0 && saved.si < scores.length && (saved.field === 'playerA' || saved.field === 'playerB')) {
+          return saved;
+        }
+        for (let si = 0; si < scores.length; si++) {
+          if (!String(scores[si].playerA || '').trim()) return { si, field: 'playerA' };
+          if (!String(scores[si].playerB || '').trim()) return { si, field: 'playerB' };
+        }
+        return { si: 0, field: 'playerA' };
+      }
+
+      function applyPlayerNameToTarget(subIdx, si, field, name) {
+        const clean = String(name || '').trim();
+        if (!clean || !editDraft || !editDraft.items[subIdx] || !editDraft.items[subIdx].scores[si]) return;
+        editDraft.items[subIdx].scores[si][field] = clean;
+        const row = document.querySelector(`.score-edit-row[data-sub="${subIdx}"][data-si="${si}"]`);
+        if (row) {
+          const inp = row.querySelector(`[data-sfield="${field}"]`);
+          if (inp) inp.value = clean;
+        }
+        lastPlayerTargetMap.set(subIdx, { si, field });
+        highlightActivePlayerInput(subIdx);
+        pushUniqueHistory('players', clean);
+        saveHistories();
+      }
+
+      function highlightActivePlayerInput(subIdx) {
+        const card = document.querySelector(`.subitem-edit-card[data-sub-idx="${subIdx}"]`);
+        if (!card) return;
+        card.querySelectorAll('input[data-sfield="playerA"], input[data-sfield="playerB"]').forEach((el) => {
+          el.classList.remove('player-target-active');
+        });
+        const t = lastPlayerTargetMap.get(subIdx);
+        if (!t) return;
+        const row = card.querySelector(`.score-edit-row[data-sub="${subIdx}"][data-si="${t.si}"]`);
+        const inp = row ? row.querySelector(`[data-sfield="${t.field}"]`) : null;
+        if (inp) inp.classList.add('player-target-active');
+      }
+
+      function refreshPlayerQuickChips() {
+        document.querySelectorAll('.player-quick-bar[data-player-chips]').forEach((bar) => {
+          const subIdx = Number(bar.dataset.playerChips);
+          const topPlayers = histories.players.slice(0, 10);
+          bar.innerHTML = `
+            <span class="player-quick-label">選手履歴:</span>
+            ${topPlayers.map((p) => `<button type="button" class="quick-chip" data-pick-player="${escapeHtml(p)}" data-sub="${subIdx}">${escapeHtml(p)}</button>`).join('')}
+            <button type="button" class="quick-chip" data-save-player-now="${subIdx}">＋ 入力名を履歴保存</button>
+            <button type="button" class="quick-chip" data-open-player-picker="${subIdx}">全履歴</button>
+          `;
+          bar.querySelectorAll('button[data-pick-player]').forEach((btn) => {
+            btn.onclick = () => {
+              const target = resolvePlayerTarget(subIdx);
+              if (!target) return;
+              applyPlayerNameToTarget(subIdx, target.si, target.field, btn.dataset.pickPlayer);
+            };
+          });
+          const saveNowBtn = bar.querySelector('button[data-save-player-now]');
+          if (saveNowBtn) {
+            saveNowBtn.onclick = () => {
+              const scores = (editDraft && editDraft.items[subIdx] && editDraft.items[subIdx].scores) || [];
+              let nameToSave = '';
+              const saved = lastPlayerTargetMap.get(subIdx);
+              if (saved && scores[saved.si]) {
+                nameToSave = String(scores[saved.si][saved.field] || '').trim();
+              }
+              if (!nameToSave) {
+                for (const s of scores) {
+                  if (String(s.playerA || '').trim()) { nameToSave = String(s.playerA).trim(); break; }
+                  if (String(s.playerB || '').trim()) { nameToSave = String(s.playerB).trim(); break; }
+                }
+              }
+              if (!nameToSave) {
+                toast('保存する選手名を入力してください。', 'warn');
+                return;
+              }
+              pushUniqueHistory('players', nameToSave);
+              saveHistories();
+              toast(`選手名「${nameToSave}」を履歴に保存しました`, 'success');
+            };
+          }
+          const openAllBtn = bar.querySelector('button[data-open-player-picker]');
+          if (openAllBtn) {
+            openAllBtn.onclick = () => {
+              const target = resolvePlayerTarget(subIdx) || { si: 0, field: 'playerA' };
+              openPlayerHistoryPopup(subIdx, target.si, target.field, openAllBtn);
+            };
+          }
+        });
+      }
+
+      function renderPlayerPickerList() {
+        const listEl = document.getElementById('player-picker-list');
+        const q = String(playerPickerState.query || '').trim().toLowerCase();
+        const filtered = histories.players.filter((p) => !q || p.toLowerCase().includes(q));
+        document.getElementById('player-picker-count').textContent = `登録: ${histories.players.length}件`;
+
+        if (!filtered.length) {
+          listEl.innerHTML = `<div style="color:var(--text-dim); font-size:0.86rem; text-align:center; padding:14px;">${q ? '一致する選手名はありません' : '保存された選手名はありません'}</div>`;
+          return;
+        }
+        listEl.innerHTML = filtered.map((name) => `
+          <div class="hist-row">
+            <button type="button" class="btn-ghost btn-sm" style="flex:1; justify-content:flex-start; text-align:left; overflow:hidden; text-overflow:ellipsis;" data-pp-select="${escapeHtml(name)}">${escapeHtml(name)}</button>
+            <button type="button" class="btn-xs btn-danger" data-pp-del="${escapeHtml(name)}" title="履歴から削除">×</button>
+          </div>
+        `).join('');
+
+        listEl.querySelectorAll('button[data-pp-select]').forEach((btn) => {
+          btn.onclick = () => {
+            applyPlayerNameToTarget(playerPickerState.subIdx, playerPickerState.si, playerPickerState.field, btn.dataset.ppSelect);
+            closePopup('player-history-popup');
+          };
+        });
+        listEl.querySelectorAll('button[data-pp-del]').forEach((btn) => {
+          btn.onclick = () => {
+            const targetName = btn.dataset.ppDel;
+            histories.players = histories.players.filter((p) => p !== targetName);
+            saveHistories();
+            updatePlayerPickerSaveButton();
+            renderPlayerPickerList();
+          };
+        });
+      }
+
+      function updatePlayerPickerSaveButton() {
+        const saveArea = document.getElementById('player-picker-save-area');
+        const saveBtn = document.getElementById('btn-player-picker-save-current');
+        const { subIdx, si, field } = playerPickerState;
+        const curVal = (editDraft && editDraft.items[subIdx] && editDraft.items[subIdx].scores[si])
+          ? String(editDraft.items[subIdx].scores[si][field] || '').trim()
+          : '';
+        if (!curVal) {
+          saveArea.style.display = 'none';
+          saveBtn.onclick = null;
+          return;
+        }
+        saveArea.style.display = 'block';
+        const exists = histories.players.includes(curVal);
+        if (exists) {
+          saveBtn.textContent = `✓ 「${curVal}」は保存済み`;
+          saveBtn.disabled = true;
+          saveBtn.onclick = null;
+        } else {
+          saveBtn.textContent = `💾 「${curVal}」を履歴に保存`;
+          saveBtn.disabled = false;
+          saveBtn.onclick = () => {
+            pushUniqueHistory('players', curVal);
+            saveHistories();
+            updatePlayerPickerSaveButton();
+            renderPlayerPickerList();
+            toast(`選手名「${curVal}」を履歴に保存しました`, 'success');
+          };
+        }
+      }
+
+      function openPlayerHistoryPopup(subIdx, si, field, anchorEl = null) {
+        playerPickerState = { subIdx, si, field, query: '' };
+        lastPlayerTargetMap.set(subIdx, { si, field });
+        highlightActivePlayerInput(subIdx);
+        const roleLabel = field === 'playerB' ? '誰(相手)' : '誰(自分)';
+        document.getElementById('player-history-title').textContent = `選手名履歴（${roleLabel}）`;
+        const inp = document.getElementById('player-picker-input');
+        inp.value = '';
+        updatePlayerPickerSaveButton();
+        renderPlayerPickerList();
+        openPopup('player-history-popup', anchorEl);
+      }
+
+      function scoreOptionsHtml(selected) {
+        let html = '';
+        for (let i = 0; i <= 50; i++) {
+          html += `<option value="${i}"${Number(selected) === i ? ' selected' : ''}>${i}</option>`;
+        }
+        return html;
+      }
+
+      function renderEditSubItems() {
+        if (!editDraft) return;
+        const box = document.getElementById('edit-subitems-container');
+        const list = editDraft.items;
+        box.setAttribute('data-auto-resize', String(autoResizeEnabled));
+        box.setAttribute('data-item-count', countBucket(list.length));
+
+        box.innerHTML = list.map((it, idx) => {
+          const fs = FONT_KEYS.includes(it.fontSize) ? it.fontSize : 'md';
+          const scoreRows = (it.scores || []).map((s, si) => `
+            <div class="score-edit-row" data-sub="${idx}" data-si="${si}">
+              <div class="player-input-wrap">
+                <input type="text" list="dl-players" placeholder="誰(自分)" data-sfield="playerA" value="${escapeHtml(s.playerA || '')}" />
+                <button type="button" class="player-hist-btn" data-player-hist="playerA" data-sub="${idx}" data-si="${si}" title="選手名履歴から呼び出し・保存">🕘</button>
+              </div>
+              <select data-sfield="scoreA">${scoreOptionsHtml(s.scoreA)}</select>
+              <span class="vs-label">vs</span>
+              <select data-sfield="scoreB">${scoreOptionsHtml(s.scoreB)}</select>
+              <div class="player-input-wrap">
+                <input type="text" list="dl-players" placeholder="誰(相手)" data-sfield="playerB" value="${escapeHtml(s.playerB || '')}" />
+                <button type="button" class="player-hist-btn" data-player-hist="playerB" data-sub="${idx}" data-si="${si}" title="選手名履歴から呼び出し・保存">🕘</button>
+              </div>
+              <button type="button" class="btn-xs" data-sact="swap" title="入れ替え">⇄</button>
+              <button type="button" class="btn-xs btn-danger" data-sact="del" title="削除">×</button>
+            </div>
+          `).join('');
+
+          const mediaThumbs = (it.mediaIds || []).map((mid) => `
+            <div class="media-item-wrap">
+              <button type="button" class="media-thumb-btn" data-lb-open="${escapeHtml(mid)}" data-lb-list="${escapeHtml((it.mediaIds || []).join(','))}">
+                <img alt="サムネイル" data-thumb-id="${escapeHtml(mid)}" src="${fallbackThumbDataUrl(false)}" />
+                <span class="video-play-indicator" data-vbadge="${escapeHtml(mid)}" style="display:none;">▶</span>
+              </button>
+              <div class="media-mini-actions">
+                <button type="button" class="btn-xs" data-dl-mid="${escapeHtml(mid)}">保存</button>
+                <button type="button" class="btn-xs btn-danger" data-rm-mid="${escapeHtml(mid)}" data-sub="${idx}">×</button>
+              </div>
+            </div>
+          `).join('');
+
+          return `
+            <div class="subitem-edit-card item-font-${fs}" data-sub-idx="${idx}">
+              <div class="subitem-edit-head">
+                <span class="subitem-index-badge">項目 ${idx + 1}</span>
+                <div class="font-size-group" role="group" aria-label="文字サイズ">
+                  ${FONT_KEYS.map((k) => `<button type="button" class="${fs === k ? 'active' : ''}" data-fs="${k}" data-sub="${idx}">${FONT_LABELS[k]}</button>`).join('')}
+                </div>
+                <button type="button" class="btn-xs btn-danger" data-del-sub="${idx}">項目削除</button>
+              </div>
+
+              <input type="text" placeholder="小見出し（例：予選プール / 団体戦）" data-sub-heading="${idx}" value="${escapeHtml(it.heading || '')}" />
+
+              <div class="setting-row">
+                <span style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">対戦スコア</span>
+                <button type="button" class="btn-xs" data-add-score="${idx}">＋ スコア追加</button>
+              </div>
+              <div class="scores-edit-list">${scoreRows}</div>
+              ${(it.scores || []).length > 0 ? `<div class="player-quick-bar" data-player-chips="${idx}"></div>` : ''}
+
+              <textarea placeholder="感想・コメント・反省点など" data-sub-comment="${idx}">${escapeHtml(it.comment || '')}</textarea>
+
+              <div class="upload-row">
+                <button type="button" class="btn-xs" data-upload-btn="${idx}">📷 写真・動画を追加</button>
+                <input type="file" class="hidden-file-input" accept="image/*,video/*" multiple data-upload-input="${idx}" />
+              </div>
+              ${mediaThumbs ? `<div class="media-strip">${mediaThumbs}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        box.querySelectorAll('[data-sub-heading]').forEach((inp) => {
+          inp.oninput = () => {
+            if (!editDraft) return;
+            editDraft.items[Number(inp.dataset.subHeading)].heading = inp.value;
+          };
+        });
+        box.querySelectorAll('[data-sub-comment]').forEach((ta) => {
+          ta.oninput = () => {
+            if (!editDraft) return;
+            editDraft.items[Number(ta.dataset.subComment)].comment = ta.value;
+          };
+        });
+        box.querySelectorAll('button[data-fs]').forEach((btn) => {
+          btn.onclick = () => {
+            if (!editDraft) return;
+            editDraft.items[Number(btn.dataset.sub)].fontSize = btn.dataset.fs;
+            renderEditSubItems();
+          };
+        });
+        box.querySelectorAll('button[data-del-sub]').forEach((btn) => {
+          btn.onclick = async () => {
+            if (!editDraft) return;
+            if (editDraft.items.length <= 1) {
+              toast('最小1件の小項目が必要です。削除できません。', 'warn');
+              return;
+            }
+            const ok = await confirmDialog('この小項目を削除しますか？', btn.closest('.subitem-edit-card') || btn);
+            if (!ok || !editDraft) return;
+            const removed = editDraft.items.splice(Number(btn.dataset.delSub), 1)[0];
+            if (removed && Array.isArray(removed.mediaIds)) {
+              for (const mid of removed.mediaIds) {
+                if (pendingPreviewUrlMap.has(mid)) {
+                  try { URL.revokeObjectURL(pendingPreviewUrlMap.get(mid)); } catch { /* ignore */ }
+                  pendingPreviewUrlMap.delete(mid);
+                }
+                pendingMediaMap.delete(mid);
+              }
+            }
+            lastPlayerTargetMap.clear();
+            renderEditSubItems();
+            repositionOpenPopups();
+          };
+        });
+        box.querySelectorAll('button[data-add-score]').forEach((btn) => {
+          btn.onclick = () => {
+            if (!editDraft) return;
+            const sub = editDraft.items[Number(btn.dataset.addScore)];
+            sub.scores.push({ id: uid('sc'), playerA: '', playerB: '', scoreA: 0, scoreB: 0 });
+            renderEditSubItems();
+            repositionOpenPopups();
+          };
+        });
+        box.querySelectorAll('.score-edit-row').forEach((row) => {
+          const subIdx = Number(row.dataset.sub);
+          const si = Number(row.dataset.si);
+          const sc = editDraft.items[subIdx].scores[si];
+          row.querySelectorAll('[data-sfield]').forEach((el) => {
+            const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+            el.addEventListener(evt, () => {
+              sc[el.dataset.sfield] = el.tagName === 'SELECT' ? Number(el.value) : el.value;
+            });
+            if (el.dataset.sfield === 'playerA' || el.dataset.sfield === 'playerB') {
+              el.addEventListener('focus', () => {
+                lastPlayerTargetMap.set(subIdx, { si, field: el.dataset.sfield });
+                highlightActivePlayerInput(subIdx);
+              });
+            }
+          });
+          row.querySelectorAll('button[data-player-hist]').forEach((hbtn) => {
+            hbtn.onclick = () => {
+              openPlayerHistoryPopup(subIdx, si, hbtn.dataset.playerHist, hbtn);
+            };
+          });
+          row.querySelector('[data-sact="swap"]').onclick = () => {
+            [sc.playerA, sc.playerB] = [sc.playerB, sc.playerA];
+            [sc.scoreA, sc.scoreB] = [sc.scoreB, sc.scoreA];
+            renderEditSubItems();
+          };
+          row.querySelector('[data-sact="del"]').onclick = () => {
+            editDraft.items[subIdx].scores.splice(si, 1);
+            renderEditSubItems();
+          };
+        });
+        box.querySelectorAll('button[data-upload-btn]').forEach((btn) => {
+          const idx = Number(btn.dataset.uploadBtn);
+          const inp = box.querySelector(`input[data-upload-input="${idx}"]`);
+          btn.onclick = () => inp.click();
+          inp.onchange = async () => {
+            const files = Array.from(inp.files || []);
+            if (!files.length || !editDraft) return;
+            for (const file of files) {
+              const nameLower = String(file.name || '').toLowerCase();
+              const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|ogv|ogg|mkv|avi|3gp)$/.test(nameLower);
+              let thumb = '';
+              let duration = 0;
+              if (isVideo) {
+                const res = await generateVideoThumb(file);
+                thumb = res.thumb;
+                duration = res.duration;
+              } else {
+                thumb = await generateImageThumb(file);
+              }
+              if (!editDraft || !editDraft.items[idx]) break;
+              const mid = uid('media');
+              pendingMediaMap.set(mid, {
+                id: mid,
+                blob: file,
+                kind: isVideo ? 'video' : 'image',
+                mimeType: file.type || (isVideo ? 'video/mp4' : 'image/jpeg'),
+                name: file.name || (isVideo ? 'video.mp4' : 'photo.jpg'),
+                thumbnail: thumb,
+                duration,
+                createdAt: Date.now()
+              });
+              editDraft.items[idx].mediaIds.push(mid);
+            }
+            inp.value = '';
+            if (editDraft) {
+              renderEditSubItems();
+              repositionOpenPopups();
+            }
+          };
+        });
+        box.querySelectorAll('button[data-lb-open]').forEach((btn) => {
+          btn.onclick = () => openLightbox(btn.dataset.lbList.split(',').filter(Boolean), btn.dataset.lbOpen, btn);
+        });
+        box.querySelectorAll('button[data-dl-mid]').forEach((btn) => {
+          btn.onclick = () => downloadMedia(btn.dataset.dlMid);
+        });
+        box.querySelectorAll('button[data-rm-mid]').forEach((btn) => {
+          btn.onclick = () => {
+            if (!editDraft) return;
+            const sub = editDraft.items[Number(btn.dataset.sub)];
+            sub.mediaIds = sub.mediaIds.filter((x) => x !== btn.dataset.rmMid);
+            if (pendingPreviewUrlMap.has(btn.dataset.rmMid)) {
+              try { URL.revokeObjectURL(pendingPreviewUrlMap.get(btn.dataset.rmMid)); } catch { /* ignore */ }
+              pendingPreviewUrlMap.delete(btn.dataset.rmMid);
+            }
+            pendingMediaMap.delete(btn.dataset.rmMid);
+            renderEditSubItems();
+          };
+        });
+
+        refreshPlayerQuickChips();
+        list.forEach((_, idx) => highlightActivePlayerInput(idx));
+        hydrateThumbnails(box);
+      }
+
+      function isMediaReferencedElsewhere(mediaId, excludeEntryId) {
+        return entries.some((e) => {
+          if (e.id === excludeEntryId) return false;
+          return (e.items || []).some((it) => Array.isArray(it.mediaIds) && it.mediaIds.includes(mediaId));
+        });
+      }
+
+      async function handleSaveEntry() {
+        if (!editDraft) return;
+        const title = document.getElementById('edit-title').value.trim();
+        const weapon = document.getElementById('edit-weapon').value;
+        const normDate = normalizeDateStr(document.getElementById('edit-date-text').value) ||
+                         normalizeDateStr(document.getElementById('edit-date-picker').value);
+
+        if (!title) {
+          toast('大会名・練習名を入力してください。', 'warn');
+          document.getElementById('edit-title').focus();
+          return;
+        }
+        if (!normDate) {
+          toast('正しい日付（YYYY-MM-DD）を入力してください。', 'warn');
+          return;
+        }
+
+        const draftCopy = JSON.parse(JSON.stringify(editDraft));
+        draftCopy.title = title;
+        draftCopy.weapon = weapon;
+        draftCopy.date = normDate;
+        draftCopy.updatedAt = Date.now();
+
+        const keptMediaIds = new Set();
+        const newMediaRecords = [];
+        for (const it of draftCopy.items) {
+          for (const mid of it.mediaIds || []) {
+            keptMediaIds.add(mid);
+            if (pendingMediaMap.has(mid)) {
+              newMediaRecords.push(pendingMediaMap.get(mid));
+            }
+          }
+        }
+
+        const deleteMediaIds = [];
+        for (const oldMid of originalSavedMediaIds) {
+          if (!keptMediaIds.has(oldMid) && !isMediaReferencedElsewhere(oldMid, draftCopy.id)) {
+            deleteMediaIds.push(oldMid);
+          }
+        }
+
+        try {
+          await saveEntryAtomic(draftCopy, newMediaRecords, deleteMediaIds);
+        } catch {
+          toast('保存に失敗しました（容量不足などの可能性があります）', 'error');
+          return;
+        }
+
+        for (const oldMid of deleteMediaIds) {
+          revokeCachedMedia(oldMid);
+        }
+
+        pushUniqueHistory('events', title);
+        draftCopy.items.forEach((it) => {
+          (it.scores || []).forEach((s) => {
+            if (s.playerA) pushUniqueHistory('players', s.playerA);
+            if (s.playerB) pushUniqueHistory('players', s.playerB);
+            if (s.playerA && s.playerB) pushUniqueHistory('matchups', `${s.playerA.trim()} vs ${s.playerB.trim()}`);
+          });
+        });
+        saveHistories();
+
+        const existingIdx = entries.findIndex((x) => x.id === draftCopy.id);
+        if (existingIdx !== -1) entries[existingIdx] = draftCopy;
+        else entries.push(draftCopy);
+
+        closePopup('edit-popup');
+        await renderGrid();
+        toast('項目を保存しました', 'success');
+      }
+
+      async function handleDeleteEntry(id, anchorEl = null) {
+        if (entries.length <= 1) {
+          toast('最小1件必要なため削除できません。内容は再編集できます。', 'warn');
+          return;
+        }
+        const ok = await confirmDialog('この項目を削除しますか？\n関連する写真・動画も削除されます。', anchorEl);
+        if (!ok) return;
+
+        const target = entries.find((x) => x.id === id);
+        const deleteMediaIds = [];
+        if (target) {
+          const seen = new Set();
+          for (const it of target.items || []) {
+            for (const mid of it.mediaIds || []) {
+              if (!seen.has(mid) && !isMediaReferencedElsewhere(mid, id)) {
+                seen.add(mid);
+                deleteMediaIds.push(mid);
+              }
+            }
+          }
+        }
+
+        try {
+          await deleteEntryAtomic(id, deleteMediaIds);
+        } catch {
+          toast('項目の削除に失敗しました', 'error');
+          return;
+        }
+
+        for (const mid of deleteMediaIds) {
+          revokeCachedMedia(mid);
+        }
+        entries = entries.filter((x) => x.id !== id);
+        closePopup('view-popup');
+        await renderGrid();
+        toast('項目を削除しました', 'info');
+      }
+
+      /* =====================================================================
+         Lightbox
+         ===================================================================== */
+      async function renderLightbox() {
+        stopLightboxMedia();
+        const myToken = lightboxRenderToken;
+        const mid = lightboxState.list[lightboxState.index];
+        const stage = document.getElementById('lightbox-stage');
+        const meta = document.getElementById('lightbox-meta');
+        document.getElementById('btn-lb-prev').disabled = lightboxState.index <= 0;
+        document.getElementById('btn-lb-next').disabled = lightboxState.index >= lightboxState.list.length - 1;
+
+        const info = await getMediaDisplayUrl(mid).catch(() => null);
+        if (myToken !== lightboxRenderToken) return;
+
+        if (!info || !info.url) {
+          stage.innerHTML = '<span style="color:var(--text-dim);">メディアを読み込めませんでした</span>';
+          meta.textContent = '';
+          return;
+        }
+        lightboxState.zoomed = false;
+        if (info.rec.kind === 'video') {
+          stage.innerHTML = `<video src="${info.url}" controls playsinline></video>`;
+        } else {
+          stage.innerHTML = `<img src="${info.url}" alt="${escapeHtml(info.rec.name || '写真')}" id="lb-img" />`;
+          const img = document.getElementById('lb-img');
+          if (img) {
+            img.onclick = () => {
+              lightboxState.zoomed = !lightboxState.zoomed;
+              img.classList.toggle('zoomed', lightboxState.zoomed);
+            };
+          }
+        }
+        meta.textContent = `${info.rec.name || 'メディア'} (${lightboxState.index + 1} / ${lightboxState.list.length})`;
+      }
+
+      function openLightbox(list, startId, anchorEl = null) {
+        if (!list || !list.length) return;
+        lightboxState.list = list;
+        lightboxState.index = Math.max(0, list.indexOf(startId));
+        openPopup('lightbox-popup', anchorEl);
+        renderLightbox().then(() => repositionOpenPopups());
+      }
+
+      /* =====================================================================
+         History Manager
+         ===================================================================== */
+      function renderHistoryList() {
+        const list = histories[activeHistTab] || [];
+        const box = document.getElementById('hist-list');
+        if (!list.length) {
+          box.innerHTML = '<div style="color:var(--text-dim); font-size:0.88rem; text-align:center; padding:18px;">履歴はまだありません</div>';
+          return;
+        }
+        box.innerHTML = list.map((val, idx) => {
+          if (editingHistIdx === idx) {
+            return `
+              <div class="hist-row">
+                <input type="text" id="hist-inline-inp" value="${escapeHtml(val)}" />
+                <button type="button" class="btn-primary btn-xs" data-hsave="${idx}">保存</button>
+                <button type="button" class="btn-xs" data-hcancel="1">取消</button>
+              </div>
+            `;
+          }
+          return `
+            <div class="hist-row">
+              <span class="hist-row-text">${escapeHtml(val)}</span>
+              <button type="button" class="btn-xs" data-hedit="${idx}">編集</button>
+              <button type="button" class="btn-xs btn-danger" data-hdel="${idx}">削除</button>
+            </div>
+          `;
+        }).join('');
+
+        const inlineInp = document.getElementById('hist-inline-inp');
+        if (inlineInp) {
+          inlineInp.focus();
+          inlineInp.addEventListener('keydown', (e) => {
+            if (isImeComposing(e)) return;
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const saveBtn = box.querySelector('[data-hsave]');
+              if (saveBtn) saveBtn.click();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              editingHistIdx = null;
+              renderHistoryList();
+            }
+          });
+        }
+
+        box.querySelectorAll('[data-hedit]').forEach((b) => {
+          b.onclick = () => { editingHistIdx = Number(b.dataset.hedit); renderHistoryList(); };
+        });
+        box.querySelectorAll('[data-hcancel]').forEach((b) => {
+          b.onclick = () => { editingHistIdx = null; renderHistoryList(); };
+        });
+        box.querySelectorAll('[data-hsave]').forEach((b) => {
+          b.onclick = () => {
+            const inpEl = document.getElementById('hist-inline-inp');
+            const v = inpEl ? inpEl.value.trim() : '';
+            if (!v) return;
+            const saveIdx = Number(b.dataset.hsave);
+            const arr = histories[activeHistTab];
+            const next = [];
+            for (let i = 0; i < arr.length; i++) {
+              const item = i === saveIdx ? v : arr[i];
+              if (!next.includes(item)) next.push(item);
+            }
+            histories[activeHistTab] = next;
+            editingHistIdx = null;
+            saveHistories();
+            renderHistoryList();
+          };
+        });
+        box.querySelectorAll('[data-hdel]').forEach((b) => {
+          b.onclick = () => {
+            histories[activeHistTab].splice(Number(b.dataset.hdel), 1);
+            saveHistories();
+            renderHistoryList();
+          };
+        });
+      }
+
+      /* =====================================================================
+         Backup Export / Import & Data Sanitization
+         ===================================================================== */
+      function blobToDataURL(blob) {
+        return new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => resolve(null);
+          r.readAsDataURL(blob);
+        });
+      }
+
+      function isSafeDataUrl(url) {
+        return typeof url === 'string' &&
+          /^data:(?:image\/[a-zA-Z0-9.+-]+|video\/[a-zA-Z0-9.+-]+|application\/octet-stream)(?:;[a-zA-Z0-9.=+-]+)*;base64,/i.test(url.trim());
+      }
+
+      function dataURLToBlob(dataUrl) {
+        if (!isSafeDataUrl(dataUrl)) {
+          throw new Error('Invalid data URL');
+        }
+        const trimmed = dataUrl.trim();
+        const commaIdx = trimmed.indexOf(',');
+        if (commaIdx === -1) throw new Error('Malformed data URL');
+        const header = trimmed.slice(5, commaIdx);
+        const mime = (header.split(';')[0] || 'application/octet-stream').trim();
+        const b64 = trimmed.slice(commaIdx + 1).replace(/\s+/g, '');
+        const binStr = atob(b64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: mime });
+      }
+
+      function sanitizeEntry(raw) {
+        const validWeapons = ['エペ', 'フルーレ', 'サーブル'];
+        const rawItems = Array.isArray(raw?.items) && raw.items.length > 0 ? raw.items : [blankSubItem()];
+        const items = rawItems.map((it) => ({
+          id: typeof it?.id === 'string' && it.id.trim() ? it.id.trim() : uid('sub'),
+          heading: String(it?.heading ?? ''),
+          fontSize: FONT_KEYS.includes(it?.fontSize) ? it.fontSize : 'md',
+          scores: Array.isArray(it?.scores)
+            ? it.scores.map((s) => ({
+                id: typeof s?.id === 'string' && s.id.trim() ? s.id.trim() : uid('sc'),
+                playerA: String(s?.playerA ?? ''),
+                playerB: String(s?.playerB ?? ''),
+                scoreA: Math.min(50, Math.max(0, Math.round(Number(s?.scoreA) || 0))),
+                scoreB: Math.min(50, Math.max(0, Math.round(Number(s?.scoreB) || 0)))
+              }))
+            : [],
+          comment: String(it?.comment ?? ''),
+          mediaIds: Array.isArray(it?.mediaIds) ? it.mediaIds.filter((m) => typeof m === 'string' && m.trim()) : []
+        }));
+        return {
+          id: typeof raw?.id === 'string' && raw.id.trim() ? raw.id.trim() : uid('entry'),
+          title: String(raw?.title ?? '').trim() || '無題の記録',
+          date: normalizeDateStr(raw?.date) || todayISO(),
+          weapon: validWeapons.includes(raw?.weapon) ? raw.weapon : 'エペ',
+          createdAt: Number.isFinite(Number(raw?.createdAt)) ? Number(raw.createdAt) : Date.now(),
+          updatedAt: Number.isFinite(Number(raw?.updatedAt)) ? Number(raw.updatedAt) : Date.now(),
+          items
+        };
+      }
+
+      function prepareMediaRecords(rawMediaList) {
+        const prepared = [];
+        for (const m of Array.isArray(rawMediaList) ? rawMediaList : []) {
+          if (!m || typeof m.id !== 'string' || !m.id.trim()) continue;
+          let blob = null;
+          if (m.dataUrl) {
+            try { blob = dataURLToBlob(m.dataUrl); } catch { blob = null; }
+          }
+          const isVideo = m.kind === 'video';
+          const thumb = isSafeDataUrl(m.thumbnail) ? m.thumbnail : null;
+          prepared.push({
+            id: m.id.trim(),
+            kind: isVideo ? 'video' : 'image',
+            mimeType: typeof m.mimeType === 'string' && m.mimeType ? m.mimeType : (isVideo ? 'video/mp4' : 'image/jpeg'),
+            name: typeof m.name === 'string' && m.name ? m.name : 'media',
+            thumbnail: thumb,
+            duration: Number.isFinite(Number(m.duration)) ? Number(m.duration) : 0,
+            createdAt: Number.isFinite(Number(m.createdAt)) ? Number(m.createdAt) : Date.now(),
+            blob
+          });
+        }
+        return prepared;
+      }
+
+      async function exportBackup() {
+        try {
+          const allMedia = await idbGetAll('media');
+          const mediaOut = [];
+          for (const m of allMedia) {
+            const dataUrl = m.blob ? await blobToDataURL(m.blob) : null;
+            mediaOut.push({
+              id: m.id,
+              kind: m.kind,
+              mimeType: m.mimeType,
+              name: m.name,
+              thumbnail: m.thumbnail,
+              duration: m.duration || 0,
+              createdAt: m.createdAt || Date.now(),
+              dataUrl
+            });
+          }
+          const payload = {
+            app: 'Fencing Record',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            entries,
+            media: mediaOut,
+            histories,
+            autoResizeEnabled
+          };
+          const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `fencing_record_backup_${todayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          toast('バックアップを書き出しました', 'success');
+        } catch {
+          toast('バックアップの書き出しに失敗しました', 'error');
+        }
+      }
+
+      async function importBackup(file) {
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!Array.isArray(data.entries) || data.entries.length === 0) throw new Error('invalid');
+
+          const normalizedEntries = data.entries.map(sanitizeEntry);
+          const preparedMedia = prepareMediaRecords(data.media);
+
+          await idbReplaceAllAndSeed(normalizedEntries, preparedMedia, true);
+
+          if (data.histories) {
+            histories = {
+              events: Array.isArray(data.histories.events) ? data.histories.events.map(String) : [],
+              players: Array.isArray(data.histories.players) ? data.histories.players.map(String) : [],
+              matchups: Array.isArray(data.histories.matchups) ? data.histories.matchups.map(String) : []
+            };
+            saveHistories();
+          }
+          if (typeof data.autoResizeEnabled === 'boolean') {
+            autoResizeEnabled = data.autoResizeEnabled;
+            lsSet(LS_KEYS.autoResize, String(autoResizeEnabled));
+            document.getElementById('toggle-auto-resize').checked = autoResizeEnabled;
+          }
+          entries = await idbGetAll('entries');
+          clearMediaUrlCache();
+          closePopup('view-popup');
+          closePopup('lightbox-popup');
+          await renderGrid();
+          toast('バックアップを読み込みました', 'success');
+        } catch {
+          toast('JSONの読み込みに失敗しました', 'error');
+        }
+      }
+
+      /* =====================================================================
+         Seed Sample Entry (first launch only: db/seed_backup.json -> fallback)
+         ===================================================================== */
+      async function seedIfEmpty() {
+        entries = await idbGetAll('entries');
+        if (entries.length > 0) return;
+
+        if (/^https?:$/.test(window.location.protocol)) {
+          try {
+            const res = await fetch('./db/seed_backup.json', { cache: 'no-cache' });
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.entries) && data.entries.length > 0) {
+                const seededEntries = data.entries.map(sanitizeEntry);
+                const seededMedia = prepareMediaRecords(data.media);
+                await idbReplaceAllAndSeed(seededEntries, seededMedia, false);
+
+                if (data.histories) {
+                  if (!histories.events.length && Array.isArray(data.histories.events)) {
+                    histories.events = data.histories.events.map(String);
+                  }
+                  if (!histories.players.length && Array.isArray(data.histories.players)) {
+                    histories.players = data.histories.players.map(String);
+                  }
+                  if (!histories.matchups.length && Array.isArray(data.histories.matchups)) {
+                    histories.matchups = data.histories.matchups.map(String);
+                  }
+                  saveHistories();
+                }
+                if (lsGet(LS_KEYS.autoResize) === null && typeof data.autoResizeEnabled === 'boolean') {
+                  autoResizeEnabled = data.autoResizeEnabled;
+                  lsSet(LS_KEYS.autoResize, String(autoResizeEnabled));
+                  document.getElementById('toggle-auto-resize').checked = autoResizeEnabled;
+                }
+                entries = await idbGetAll('entries');
+                return;
+              }
+            }
+          } catch {
+            // Fallback to built-in sample entry below
+          }
+        }
+
+        const sample = {
+          id: uid('entry'),
+          title: '週末エペ練習試合',
+          date: todayISO(),
+          weapon: 'エペ',
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          items: [
+            {
+              id: uid('sub'),
+              heading: '第1プール',
+              fontSize: 'md',
+              scores: [
+                { id: uid('sc'), playerA: '自分', playerB: '佐藤', scoreA: 5, scoreB: 3 },
+                { id: uid('sc'), playerA: '自分', playerB: '鈴木', scoreA: 4, scoreB: 5 }
+              ],
+              comment: 'フレッシュのタイミングが良くなってきた。次は距離を詰めすぎない意識を持つ。',
+              mediaIds: []
+            }
+          ]
+        };
+        await idbPut('entries', sample);
+        entries = [sample];
+        if (!histories.events.length) {
+          histories.events = ['週末エペ練習試合'];
+          if (!histories.players.length) histories.players = ['自分', '佐藤', '鈴木'];
+          histories.matchups = ['自分 vs 佐藤', '自分 vs 鈴木'];
+          saveHistories();
+        }
+      }
+
+      function resetFilters() {
+        filterState = { weapon: 'すべて', query: '', date: '', sort: 'desc' };
+        document.querySelectorAll('#weapon-filter-pills .pill-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.weapon === 'すべて');
+        });
+        document.getElementById('filter-query').value = '';
+        document.getElementById('filter-date').value = '';
+        document.getElementById('sort-order').value = 'desc';
+        renderGrid();
+      }
+
+      /* =====================================================================
+         Bind Global Events
+         ===================================================================== */
+      function bindEvents() {
+        document.getElementById('btn-new-entry').addEventListener('click', (e) => openEditPopup(null, e.currentTarget));
+        document.getElementById('btn-open-history').addEventListener('click', (e) => {
+          editingHistIdx = null;
+          renderHistoryList();
+          openPopup('history-popup', e.currentTarget);
+        });
+        document.getElementById('btn-open-settings').addEventListener('click', (e) => {
+          openPopup('settings-popup', e.currentTarget);
+        });
+
+        // Filters
+        document.querySelectorAll('#weapon-filter-pills .pill-btn').forEach((btn) => {
+          btn.onclick = () => {
+            filterState.weapon = btn.dataset.weapon;
+            document.querySelectorAll('#weapon-filter-pills .pill-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            renderGrid();
+          };
+        });
+        document.getElementById('filter-query').addEventListener('input', (e) => {
+          filterState.query = e.target.value; renderGrid();
+        });
+        document.getElementById('btn-clear-query').onclick = () => {
+          filterState.query = ''; document.getElementById('filter-query').value = ''; renderGrid();
+        };
+        document.getElementById('filter-date').addEventListener('change', (e) => {
+          filterState.date = e.target.value; renderGrid();
+        });
+        document.getElementById('btn-clear-date').onclick = () => {
+          filterState.date = ''; document.getElementById('filter-date').value = ''; renderGrid();
+        };
+        document.getElementById('sort-order').addEventListener('change', (e) => {
+          filterState.sort = e.target.value; renderGrid();
+        });
+        document.getElementById('btn-reset-filters').onclick = resetFilters;
+
+        // Close buttons & backdrop clicks
+        document.querySelectorAll('[data-close-popup]').forEach((btn) => {
+          btn.addEventListener('click', () => closePopup(btn.dataset.closePopup));
+        });
+        document.querySelectorAll('.popup-overlay').forEach((ov) => {
+          ov.addEventListener('click', (e) => {
+            if (e.target === ov && ov.id !== 'confirm-popup') closePopup(ov.id);
+          });
+        });
+
+        // View Popup buttons
+        document.getElementById('btn-view-prev').onclick = () => {
+          const list = getFilteredEntries();
+          const idx = list.findIndex((x) => x.id === currentViewId);
+          if (idx > 0) {
+            const target = list[idx - 1];
+            const card = document.querySelector(`.entry-card[data-entry-id="${cssEsc(target.id)}"]`);
+            openViewPopup(target.id, card);
+          }
+        };
+        document.getElementById('btn-view-next').onclick = () => {
+          const list = getFilteredEntries();
+          const idx = list.findIndex((x) => x.id === currentViewId);
+          if (idx !== -1 && idx < list.length - 1) {
+            const target = list[idx + 1];
+            const card = document.querySelector(`.entry-card[data-entry-id="${cssEsc(target.id)}"]`);
+            openViewPopup(target.id, card);
+          }
+        };
+        document.getElementById('btn-view-edit').onclick = (e) => {
+          if (!currentViewId) return;
+          const card = document.querySelector(`.entry-card[data-entry-id="${cssEsc(currentViewId)}"]`) || e.currentTarget;
+          openEditPopup(currentViewId, card);
+        };
+        document.getElementById('btn-view-delete').onclick = (e) => {
+          if (!currentViewId) return;
+          const card = document.querySelector(`.entry-card[data-entry-id="${cssEsc(currentViewId)}"]`) || e.currentTarget;
+          handleDeleteEntry(currentViewId, card);
+        };
+
+        // Edit Popup controls
+        const dateText = document.getElementById('edit-date-text');
+        const datePicker = document.getElementById('edit-date-picker');
+        dateText.addEventListener('input', () => {
+          const n = normalizeDateStr(dateText.value);
+          if (n) datePicker.value = n;
+        });
+        datePicker.addEventListener('change', () => {
+          if (datePicker.value) dateText.value = datePicker.value;
+        });
+        document.getElementById('btn-add-subitem').onclick = () => {
+          if (!editDraft) return;
+          editDraft.items.push(blankSubItem());
+          renderEditSubItems();
+          repositionOpenPopups();
+        };
+        document.getElementById('btn-save-entry').onclick = handleSaveEntry;
+
+        // Lightbox controls
+        document.getElementById('btn-lb-prev').onclick = () => {
+          if (lightboxState.index > 0) { lightboxState.index--; renderLightbox(); }
+        };
+        document.getElementById('btn-lb-next').onclick = () => {
+          if (lightboxState.index < lightboxState.list.length - 1) { lightboxState.index++; renderLightbox(); }
+        };
+        document.getElementById('btn-lb-download').onclick = () => {
+          const mid = lightboxState.list[lightboxState.index];
+          if (mid) downloadMedia(mid);
+        };
+
+        // History Manager controls
+        document.querySelectorAll('#history-tabs .tab-btn').forEach((btn) => {
+          btn.onclick = () => {
+            activeHistTab = btn.dataset.htab;
+            editingHistIdx = null;
+            document.querySelectorAll('#history-tabs .tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            renderHistoryList();
+          };
+        });
+        document.getElementById('btn-hist-add').onclick = () => {
+          const inp = document.getElementById('hist-new-input');
+          const v = inp.value.trim();
+          if (!v) return;
+          pushUniqueHistory(activeHistTab, v);
+          saveHistories();
+          inp.value = '';
+          renderHistoryList();
+        };
+        document.getElementById('hist-new-input').addEventListener('keydown', (e) => {
+          if (isImeComposing(e)) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('btn-hist-add').click();
+          }
+        });
+        document.getElementById('btn-hist-clear').onclick = async (e) => {
+          const ok = await confirmDialog('このカテゴリの履歴をすべて削除しますか？', e.currentTarget);
+          if (!ok) return;
+          histories[activeHistTab] = [];
+          saveHistories();
+          renderHistoryList();
+        };
+
+        // Player History Picker controls
+        document.getElementById('player-picker-input').addEventListener('input', (e) => {
+          playerPickerState.query = e.target.value;
+          renderPlayerPickerList();
+        });
+        document.getElementById('player-picker-input').addEventListener('keydown', (e) => {
+          if (isImeComposing(e)) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('btn-player-picker-add').click();
+          }
+        });
+        document.getElementById('btn-player-picker-add').onclick = () => {
+          const v = document.getElementById('player-picker-input').value.trim();
+          if (!v) return;
+          applyPlayerNameToTarget(playerPickerState.subIdx, playerPickerState.si, playerPickerState.field, v);
+          closePopup('player-history-popup');
+        };
+
+        // Settings controls
+        document.getElementById('toggle-auto-resize').checked = autoResizeEnabled;
+        document.getElementById('toggle-auto-resize').addEventListener('change', (e) => {
+          autoResizeEnabled = e.target.checked;
+          lsSet(LS_KEYS.autoResize, String(autoResizeEnabled));
+          renderGrid();
+          if (editDraft) renderEditSubItems();
+        });
+
+        document.getElementById('btn-export-json').onclick = exportBackup;
+        document.getElementById('btn-import-json').onclick = () => document.getElementById('import-file-input').click();
+        document.getElementById('import-file-input').onchange = (e) => {
+          const file = e.target.files?.[0];
+          if (file) importBackup(file);
+          e.target.value = '';
+        };
+
+        // Keyboard Esc closes top-most popup (IME safe)
+        window.addEventListener('keydown', (e) => {
+          if (isImeComposing(e)) return;
+          if (e.key === 'Escape' && popupStack.length > 0) {
+            const top = popupStack[popupStack.length - 1];
+            closePopup(top.overlayEl.id);
+          }
+        });
+        window.addEventListener('resize', repositionOpenPopups);
+        window.addEventListener('scroll', repositionOpenPopups, true);
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', repositionOpenPopups);
+          window.visualViewport.addEventListener('scroll', repositionOpenPopups);
+        }
+      }
+
+      /* =====================================================================
+         Boot
+         ===================================================================== */
+      async function init() {
+        loadLocalPrefs();
+        refreshDatalists();
+        bindEvents();
+        try {
+          db = await openDB();
+          if (lsGet(LS_KEYS.players) === null) {
+            const backup = await idbGet('settings', 'history_players').catch(() => null);
+            if (backup && Array.isArray(backup.value)) {
+              histories.players = backup.value.map(String);
+              lsSet(LS_KEYS.players, JSON.stringify(histories.players));
+              refreshDatalists();
+            }
+          }
+          await seedIfEmpty();
+          await renderGrid();
+
+          if (
+            'serviceWorker' in navigator &&
+            (window.location.protocol === 'https:' ||
+              window.location.hostname === 'localhost' ||
+              window.location.hostname === '127.0.0.1')
+          ) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          }
+        } catch {
+          toast('データベースの初期化に失敗しました', 'error');
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
